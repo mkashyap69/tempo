@@ -20,6 +20,7 @@
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7B1C9CDDF01FA608CA3AF85B /* LiveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE09D8E34DF70A01EACAB5E7 /* LiveActivityChannel.swift */; };
+		7B1C9CDDF01FA608CA3AF86C /* HealthDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE09D8E34DF70A01EACAB5F8 /* HealthDelivery.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -96,6 +97,7 @@
 		9D8A0A655947ECB70C121B64 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		AF8BA1C68A1CA502B934EAAD /* LiveWorkoutActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveWorkoutActivity.swift; sourceTree = "<group>"; };
 		BE09D8E34DF70A01EACAB5E7 /* LiveActivityChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityChannel.swift; sourceTree = "<group>"; };
+		BE09D8E34DF70A01EACAB5F8 /* HealthDelivery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthDelivery.swift; sourceTree = "<group>"; };
 		C95D2CBE73BD8A525372BED5 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
 		D2E461F4D02AF9E2240DB77A /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		DE3DE2B0957773A790785BE6 /* TempoWorkoutAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TempoWorkoutAttributes.swift; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				BE09D8E34DF70A01EACAB5E7 /* LiveActivityChannel.swift */,
+				BE09D8E34DF70A01EACAB5F8 /* HealthDelivery.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -409,6 +412,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				7B1C9CDDF01FA608CA3AF85B /* LiveActivityChannel.swift in Sources */,
+				7B1C9CDDF01FA608CA3AF86C /* HealthDelivery.swift in Sources */,
 				184BE87762ACD12C0FDF5813 /* TempoWorkoutAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

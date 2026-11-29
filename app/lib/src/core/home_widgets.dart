@@ -164,18 +164,26 @@ Future<void> afterSync(st.TempoDb db) async {
   } catch (e) {
     debugPrint('coach reconcile: $e');
   }
-  final t = await loadToday(db);
-  int? steps;
-  try {
-    steps = await stepsToday(db, DateTime.now());
-  } catch (_) {}
-  await updateHomeWidgets(t, steps: steps);
+  final t = await refreshWidgets(db);
   await rescheduleNotifications(db, t);
   try {
     await HealthExport(db).exportNew();
   } catch (e) {
     debugPrint('health export: $e');
   }
+}
+
+/// Rebuilds the widgets from what Tempo already has: after every sync,
+/// and after a background run that read nothing, so a new day still shows
+/// as one (0.14.0). Returns the day it showed.
+Future<TodayData> refreshWidgets(st.TempoDb db) async {
+  final t = await loadToday(db);
+  int? steps;
+  try {
+    steps = await stepsToday(db, DateTime.now());
+  } catch (_) {}
+  await updateHomeWidgets(t, steps: steps);
+  return t;
 }
 
 /// Rebuilds every pending coach notification from the latest state

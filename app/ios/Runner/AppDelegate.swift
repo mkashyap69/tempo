@@ -19,7 +19,9 @@ import flutter_local_notifications
       BackupFolderChannel.register(with: registry)
     }
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: "tempo.sync", earliestBeginInSeconds: NSNumber(value: 3 * 60 * 60))
+      withIdentifier: "tempo.sync", earliestBeginInSeconds: NSNumber(value: 60 * 60))
+    // Apple Health's new-data wake-ups must be set up during launch.
+    HealthDelivery.shared.startIfEnabled()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -30,6 +32,7 @@ import flutter_local_notifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     BackupFolderChannel.register(with: engineBridge.pluginRegistry)
     LiveActivityChannel.register(with: engineBridge.pluginRegistry)
+    HealthDeliveryChannel.register(with: engineBridge.pluginRegistry)
   }
 }
 

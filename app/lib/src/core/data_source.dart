@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
+import 'health_delivery.dart';
 import 'profile.dart' show Keys;
 
 /// Where Tempo's data comes from. One per install (decisions.md,
@@ -85,5 +86,8 @@ DataSource resolveDataSource(String? stored, {DataSource? platform}) {
   return platform ?? DataSource.platformHealth;
 }
 
-Future<void> saveDataSource(st.TempoDb db, DataSource s) =>
-    db.putSetting(Keys.dataSource, s.key);
+Future<void> saveDataSource(st.TempoDb db, DataSource s) async {
+  await db.putSetting(Keys.dataSource, s.key);
+  // iOS: Apple Health wakes Tempo when it has new data (0.14.0).
+  await HealthDelivery.setEnabled(s == DataSource.appleHealth);
+}

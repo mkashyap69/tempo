@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/background_guard.dart';
+import 'core/health_delivery.dart';
 import 'core/band_link.dart' show deviceIdKey;
 import 'core/coach_extras.dart' show stepsToday;
 import 'core/coach_notifier.dart';
@@ -303,17 +304,36 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (screen != null) push(context, screen);
   }
 
-  /// Android: ask once to be left out of battery optimisation, which can
-  /// stop overnight syncs. Profile → Background sync asks again any time.
+  /// Android: ask to be left out of battery optimisation, which can stop
+  /// overnight syncs. Asked again after 14 days while still restricted,
+  /// three times at most (0.14.0); You → Sync health asks any time.
   Future<void> _askBatteryOnce() async {
     final db = ref.read(dbProvider);
-    if (await db.setting(Keys.batteryPrompted) == '1') return;
-    final healthConnect = await loadDataSource(db) == DataSource.healthConnect;
+    final source = await loadDataSource(db);
+    // iOS: keep Apple Health's new-data wake-up in step with the source.
+    await HealthDelivery.setEnabled(source == DataSource.appleHealth);
+    final healthConnect = source == DataSource.healthConnect;
     if (!healthConnect && (await db.setting(deviceIdKey) ?? '').isEmpty) {
       return;
     }
     if (await BackgroundGuard.batteryExempt) return;
+    if (!batteryAskDue(
+      asked: await db.setting(Keys.batteryPrompted) == '1',
+      count: int.tryParse(await db.setting(Keys.batteryPromptCount) ?? ''),
+      at: DateTime.tryParse(await db.setting(Keys.batteryPromptedAt) ?? ''),
+      now: DateTime.now(),
+    )) {
+      return;
+    }
+    final count =
+        int.tryParse(await db.setting(Keys.batteryPromptCount) ?? '') ??
+        (await db.setting(Keys.batteryPrompted) == '1' ? 1 : 0);
     await db.putSetting(Keys.batteryPrompted, '1');
+    await db.putSetting(Keys.batteryPromptCount, '${count + 1}');
+    await db.putSetting(
+      Keys.batteryPromptedAt,
+      DateTime.now().toIso8601String(),
+    );
     if (!mounted) return;
     final ok = await confirmSheet(
       context,

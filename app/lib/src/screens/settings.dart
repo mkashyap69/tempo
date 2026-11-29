@@ -38,6 +38,7 @@ import 'band_explorer.dart';
 import 'coach.dart' show CoachTab, openCoachAt;
 import 'coach_settings.dart';
 import 'food.dart';
+import 'background_sync.dart' show backgroundSyncProvider;
 import 'data_health.dart';
 import 'data_sources.dart';
 import 'health_check.dart';
@@ -1153,6 +1154,7 @@ class SettingsScreen extends ConsumerWidget {
                   ? null
                   : () async {
                       final ok = await runBackgroundSync(db);
+                      ref.invalidate(backgroundSyncProvider);
                       if (!context.mounted) return;
                       showTempoToast(
                         context,

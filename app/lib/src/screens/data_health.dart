@@ -19,6 +19,7 @@ import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../state/providers.dart';
+import 'background_sync.dart';
 import 'settings.dart' show redownloadHistory;
 
 /// Per-day wear: (minutes, kind) runs. kind: 0 worn, 1 not worn, 2 gap.
@@ -290,6 +291,7 @@ class DataHealthScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const BackgroundSyncCard(),
         Section(
           title: 'Sync log',
           child: h.log.isEmpty

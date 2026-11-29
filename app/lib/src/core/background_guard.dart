@@ -113,3 +113,19 @@ abstract final class BackgroundGuard {
     }
   }
 }
+
+/// Whether to ask again to be left out of battery optimisation: always the
+/// first time, then every 14 days while still restricted, three asks at
+/// most. Installs that asked before 0.14.0 kept no date or count; they
+/// count as asked once and are due now.
+bool batteryAskDue({
+  required bool asked,
+  int? count,
+  DateTime? at,
+  required DateTime now,
+}) {
+  if (!asked) return true;
+  if ((count ?? 1) >= 3) return false;
+  if (at == null) return true;
+  return now.difference(at) >= const Duration(days: 14);
+}

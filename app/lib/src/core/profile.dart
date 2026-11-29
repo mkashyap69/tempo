@@ -33,6 +33,11 @@ abstract final class Keys {
   static const healthExportedTo = 'health_exported_to'; // ISO, last written
   static const pauses = 'pauses'; // JSON, see pause.dart
   static const batteryPrompted = 'battery_opt_prompted'; // 1 once asked
+  // When it was last asked (ISO); asked again after 14 days, 3 times at most.
+  static const batteryPromptedAt = 'battery_opt_prompted_at';
+  static const batteryPromptCount = 'battery_opt_prompt_count';
+  // JSON list of the last background runs, newest first (0.14.0).
+  static const backgroundRuns = 'background_runs';
   static const bandDismissed = 'band_workouts_dismissed'; // JSON [start ts]
   static const bandConfigured = 'band_configured'; // signature last confirmed
   static const lastCharge = 'last_charge'; // ISO|level, from band 0x0006
