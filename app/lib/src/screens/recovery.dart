@@ -192,7 +192,8 @@ class RecoveryScreen extends ConsumerWidget {
                                       text: x.value,
                                       style: TextStyle(color: c.text1),
                                     ),
-                                    TextSpan(text: ' · normal ${x.base}'),
+                                    if (x.base.isNotEmpty)
+                                      TextSpan(text: ' · normal ${x.base}'),
                                     if (pointsLabel(x.points) case final l?)
                                       TextSpan(
                                         text: ' · $l',

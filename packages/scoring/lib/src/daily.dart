@@ -413,19 +413,36 @@ List<RecoveryPart> recoveryInputsFor({
   }
 
   // Load (Garmin's acute load, Oura's previous-day activity, COROS's
-  // recovery timer): yesterday's strain, or the last 3 days' average,
-  // above your 28-day median pulls recovery down; a light day never lifts
-  // it above neutral.
+  // recovery timer): yesterday's strain above your usual hard day, or the
+  // last 3 days' mean above your usual hard 3 days (each the upper quartile
+  // of the last 28 days), pulls recovery down; a light day never lifts it
+  // above neutral. Algo 13: a term that only pulls down needs a bar your
+  // ordinary training stays under. Against the 28-day median (algo 12)
+  // every above-median day counted, and a 3-day mean sits above the median
+  // of a week of training and rest days almost always: on the owner's
+  // backup load took points on 24 of 31 days and never gave any, so a day
+  // at your normal read about 42, not 50.
   double? loadValue;
   Baseline? loadBase;
   if (day != null) {
-    final month = [for (final d in within(28)) d.strain];
+    final days = within(28);
+    final month = [for (final d in days) d.strain];
     if (month.length >= recoveryLoadMinDays) {
       final b = Baseline.robust(month)!;
+      int apart(DateTime a, DateTime b) =>
+          (a.difference(b).inHours / 24).round();
+      final hardDay = quantile(month, recoveryHardDayQuantile)!;
+      final hard3 = quantile([
+        for (final a in days)
+          mean([
+            for (final d in days)
+              if (apart(a.date, d.date) case >= 0 && <= 2) d.strain,
+          ]),
+      ], recoveryHardDayQuantile)!;
       final y = within(1).map((d) => d.strain).firstOrNull;
       final last3 = mean(within(3).map((d) => d.strain));
       if (y != null || last3 != null) {
-        final over = max((y ?? 0) - b.mean, (last3 ?? 0) - b.mean);
+        final over = max((y ?? 0) - hardDay, (last3 ?? 0) - hard3);
         loadValue = -max(0.0, over);
         loadBase = Baseline(0, max(b.sd, recoveryMinSd.load), b.n);
       }
@@ -463,12 +480,19 @@ List<RecoveryPart> recoveryInputsFor({
         minSd: recoveryMinSd.rhr,
       ),
     ),
-    // Sleep against the base need, free of debt (algo 10, loop L3).
+    // Sleep against the base need, free of debt (algo 10, loop L3). Your
+    // normal is never above meeting the need (algo 13): when your usual
+    // night runs past it, a night that met the need read "below your
+    // usual" and cost points (owner, 29 Nov: 8.2 h on a 7.8 h need against
+    // a usual 112 %, −3). Below the need it is still you against you.
     (
       key: 'sleep',
       input: RecoveryInput(
         value: sufficiency,
-        baseline: Baseline.robust(normal.map(suffOf)),
+        baseline: switch (Baseline.robust(normal.map(suffOf))) {
+          final b? => Baseline(min(b.mean, sleepNormalCap), b.sd, b.n),
+          null => null,
+        },
         higherIsBetter: true,
         weight: p.recovery.wSleep,
         minSd: recoveryMinSd.sleep,
@@ -511,6 +535,16 @@ const trendMinNights = 21;
 
 /// Days of strain in the last 28 before load enters recovery.
 const recoveryLoadMinDays = 7;
+
+/// Where your usual hard day (and hard 3 days) sits among the last 28
+/// days' strain (algo 13): load pulls recovery down only above it. With
+/// three or four sessions a week the upper quartile is a typical session,
+/// so your usual training is neutral and a harder day or stretch counts.
+const recoveryHardDayQuantile = .75;
+
+/// The highest sleep normal recovery judges a night against, in % of the
+/// base need (algo 13): meeting your need is never below your usual.
+const sleepNormalCap = 100.0;
 
 /// What a recovery was built from and how sure it is (algo 12), from the
 /// parts [recoveryBreakdown] found: high with a heart signal (HRV or the

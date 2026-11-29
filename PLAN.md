@@ -131,11 +131,16 @@ z_i      = s_i · (x_i - median_i) / (1.4826 · MAD_i)
 Recovery = 100 / (1 + e^(-1.5 · Σ w_i · z_i)) − vitals penalty (≤ 15)
 ```
 
-| Input | From | Sign | Weight |
+| Input | From | Judged against | Weight |
 | --- | --- | --- | --- |
-| HRV | Health: night's ln HRV blended half with the week's; band: stress index during sleep | Higher is better (stress: lower) | 0.4 (less with under 3 readings) |
-| Resting HR | 10th percentile of asleep HR; one kind per baseline (night vs the source's daytime figure) | Lower is better | 0.3 |
-| Sleep | Sleep against the base need, up to 120 % | Higher is better | 0.3 |
+| HRV | Health: night's ln HRV blended half with the week's; band: stress index during sleep (lower is better) | 30-day normal | 0.25 (less with under 3 readings) |
+| HRV trend | 7-night mean of the same signal | 60-day normal, from 21 nights | 0.10 |
+| Resting HR | 10th percentile of asleep HR; one kind per baseline (night vs the source's daytime figure) | 30-day normal, lower is better | 0.25 |
+| Sleep | Last night against the base need, up to 120 % | 30-day normal, never above meeting the need (algo 13) | 0.15 |
+| Sleep balance | Last 7 nights against the need, recency-weighted | Meeting the need (100 %, spread 15) | 0.10 |
+| Load | Yesterday's strain and the 3-day mean | Your usual hard day and hard 3 days (28-day upper quartile); pulls down only (algo 13) | 0.15 |
+
+Each z has a minimum spread and a ±2.5 cap; missing inputs drop out and the rest renormalise; a day needs a night signal. Details: `docs/research/Recovery v2.md`.
 
 Show "Calibrating" for the first 14 nights. Green 67–100, yellow 34–66, red 0–33.
 

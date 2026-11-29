@@ -102,3 +102,20 @@ Every score carries a confidence (high / medium / low) from which groups were pr
 - No journal, feel or tag reaches `scoreDay`: its inputs are minutes, stress readings, score history and night vitals only.
 
 Owner backup replay (24–25 rated mornings): feel ↔ recovery Spearman 0.49 → 0.55; days at ≤ 5: 2 → 1; mean day-to-day change 24 → 19; 1 Nov (after a strain-17 day) 34 → 23; colours unchanged at 1 green / 7 red (cut-offs still for the multi-tester backtest).
+
+## 6. Algo 13 (29 Nov 2026)
+
+From the owner's report that recovery never went past 40 after 8 h nights. A replay of the backup (algo 12 matched every stored score) showed a day at the owner's normal reading about 42, not 50, from two inputs that leaned one way:
+
+- **Load** pulled down on 24 of 31 days and never helped. Yesterday's strain and the 3-day mean were both judged against the 28-day *median*; with training and rest days mixed, half the days are above the median by definition, and a 3-day mean is above it almost always. Now yesterday is judged against your usual hard day and the 3-day mean against your usual hard 3 days, each the upper quartile of the last 28 days (`recoveryHardDayQuantile` = 0.75). Your usual training is neutral; a harder day or a hot stretch still counts. 1 Nov (after strain 17) is still pulled down.
+- **Last night's sleep** was judged against your own median sufficiency. The owner's usual is 112 % of the base need, so a night that met the need read "below your usual" and cost points. The normal is now held at meeting the need (`sleepNormalCap` = 100 %): past the need helps a little, short of it hurts, and below the need it is still you against your own usual.
+
+| Owner replay, last 30 days | Algo 12 | Algo 13 |
+|---|---|---|
+| Mean | 41.8 | 47.3 |
+| Best | 65 | 73 |
+| Green / red days | 0 / 8 | 5 / 6 |
+| Days load took points | 24 | 10 |
+| Feel ↔ recovery Spearman (34 mornings) | 0.49 | 0.48 |
+
+A day at your normal still reads 50 by design (§3.2); moving it is a product call that goes with the colour cut-offs (A3.3). Tests: `packages/scoring/test/algo13_recovery_test.dart`, including a simulated training month that averages 50 ± 4 when sleeping the need, with load taking points on at most 40 % of days.

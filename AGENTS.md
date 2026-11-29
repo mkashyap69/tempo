@@ -33,6 +33,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.12.0+12 | Health to the canvas: sleep, fitness, weight and blood tiles; a 30-day chart with your normal on Any number, explained; Discoveries as its own screen with effect bars; Week in review tells the week (recovery and sleep vs last week, win of the week, one thing for next week) |
 | 0.13.0+13 | Train to the canvas: This week · Goal · Fitness · History switcher; session Other options for today (easier, harder, the same work in another sport); After the session shows the heart-rate drop; Goal predicts your finish from your race time with the block as a bar |
 | 0.14.0+14 | Background sync: every hour instead of every 3 hours; on iPhone, Apple Health wakes Tempo when it has new data; widgets refresh after every background run; the band gets a second try on Android; You → Sync health shows the last background runs and each setting that stops them, with a tap to fix; the battery ask comes back every 14 days (3 times at most) |
+| 0.14.1+15 | Merged main: algo 13 (recovery's load against your usual hard day, the sleep normal held at your need) and lean mass from profile weight and waist when no scale writes body fat |
 
 Add a row with every bump.
 
