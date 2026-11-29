@@ -26,7 +26,12 @@
 ///    60-day normal, 7-night sleep balance and yesterday's load join HRV,
 ///    resting HR and sleep; physiology and load only, never the journal;
 ///    a provisional score from night 4.
-const algoVersion = 12;
+/// 13: owner backup review (29 Nov 2026): load judges yesterday against
+///    your usual hard day (28-day upper quartile) and the 3-day mean
+///    against the 28-day mean, not both against the median; the sleep
+///    normal is held at meeting the base need, so a night that met it
+///    never reads below your usual.
+const algoVersion = 13;
 
 enum Stage { wake, light, deep, rem, unknown }
 

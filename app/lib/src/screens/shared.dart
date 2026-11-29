@@ -43,6 +43,12 @@ List<Contributor> contributors(BuildContext context, TodayData t) {
   final pts = calib
       ? const <String, double>{}
       : sc.recoveryPoints(t.recoveryShares);
+  // Algo 13: when your usual night runs past your need, last night is
+  // judged against the need itself, so the row talks about the need.
+  final sleepAtNeed =
+      (t.recoveryShares.where((x) => x.key == 'sleep').firstOrNull?.normal ??
+          0) >=
+      sc.sleepNormalCap - .5;
   Contributor make(
     String key,
     String name,
@@ -187,8 +193,13 @@ List<Contributor> contributors(BuildContext context, TodayData t) {
               ? 'Below your usual · hurt'
               : '$short short · hurt';
         }
-        if (z > .4) return 'More than usual · helped';
-        return short == null ? 'About usual' : 'Slightly short · held it back';
+        if (z > .4) {
+          return sleepAtNeed
+              ? 'Past your need · helped'
+              : 'More than usual · helped';
+        }
+        if (short != null) return 'Slightly short · held it back';
+        return sleepAtNeed ? 'Met your need' : 'About usual';
       },
     ),
   ];
@@ -200,7 +211,8 @@ List<Contributor> contributors(BuildContext context, TodayData t) {
       name: sl.name,
       proxy: false,
       value: '${t.sufficiency!.round()}% of base need',
-      base: sl.base,
+      // Judged against the need: "normal 100 %" would only repeat it.
+      base: sleepAtNeed ? '' : sl.base,
       verdict: sl.verdict,
       glyph: sl.glyph,
       color: sl.color,

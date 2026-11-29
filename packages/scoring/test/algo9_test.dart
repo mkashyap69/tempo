@@ -154,5 +154,5 @@ void main() {
     });
   });
 
-  test('algo 12', () => expect(algoVersion, 12));
+  test('algo 13', () => expect(algoVersion, 13));
 }
