@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo — Recovery, strain and sleep</title>
+<meta name="description" content="Tempo reads Apple Health or Health Connect and tells you each morning how hard to go today. Recovery, strain, sleep and an adaptive coach. Your health data stays encrypted on your phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F5F2;--s1:#FFFFFF;--s2:#EFEEEA;--line:#E3E1DC;--line2:#CFCCC5;
+  --t1:#121316;--t2:#575B62;--t3:#6B6F76;--inv:#FFFFFF;
+  --rec:#0B958C;--mid:#A87A00;--low:#CC3150;--strain:#E8602C;--sleep:#5357D4;--rem:#B4529F;
+  --shadow:0 8px 24px rgba(18,19,22,.10);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0B0D;--s1:#121417;--s2:#1A1D21;--line:#23272D;--line2:#353A42;
+  --t1:#F3F2EF;--t2:#A9ADB4;--t3:#858A92;--inv:#0A0B0D;
+  --rec:#3CCBC0;--mid:#F0C24B;--low:#EE4F6C;--strain:#FF8A3D;--sleep:#7C80F0;--rem:#EBA6E6;
+  --shadow:0 12px 36px rgba(0,0,0,.55);
+}}
+:root[data-theme="dark"]{
+  --bg:#0A0B0D;--s1:#121417;--s2:#1A1D21;--line:#23272D;--line2:#353A42;
+  --t1:#F3F2EF;--t2:#A9ADB4;--t3:#858A92;--inv:#0A0B0D;
+  --rec:#3CCBC0;--mid:#F0C24B;--low:#EE4F6C;--strain:#FF8A3D;--sleep:#7C80F0;--rem:#EBA6E6;
+  --shadow:0 12px 36px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--t1);font-family:Geist,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:720px){.wrap{padding:0 32px}}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.lockup{display:flex;align-items:center;gap:10px;font-weight:600;font-size:20px;letter-spacing:-.02em;text-decoration:none}
+.lockup svg{width:26px;height:26px}
+.navlinks{display:flex;gap:24px;align-items:center;font-size:14px;color:var(--t2)}
+.navlinks a{text-decoration:none}
+.navlinks a:hover{color:var(--t1)}
+.navlinks .hide-sm{display:none}
+@media(min-width:720px){.navlinks .hide-sm{display:inline}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--t1);color:var(--inv)}
+.btn-primary:hover{opacity:.88}
+.btn-ghost{border-color:var(--line2);color:var(--t1);background:transparent}
+.btn-ghost:hover{background:var(--s2)}
+.btn-sm{height:36px;padding:0 14px;font-size:14px}
+
+/* hero */
+.hero{padding:64px 0 48px;display:grid;gap:48px;align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr;padding:96px 0 80px}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:4px 12px 4px 8px;margin-bottom:24px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--rec)}
+h1{font-size:clamp(40px,7vw,68px);line-height:1.02;letter-spacing:-.035em;font-weight:600}
+h1 em{font-style:normal;color:var(--rec)}
+.lede{font-size:clamp(17px,2.2vw,20px);color:var(--t2);margin:20px 0 32px;max-width:34em}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.fine{font-size:13px;color:var(--t3);margin-top:16px}
+
+/* phone */
+.phone{justify-self:center;width:min(320px,100%);background:#0A0B0D;color:#F3F2EF;border-radius:44px;padding:14px;box-shadow:var(--shadow);border:1px solid #23272D}
+.screen{background:#0A0B0D;border-radius:32px;padding:22px 18px 18px;overflow:hidden}
+.scr-top{display:flex;justify-content:space-between;font-size:12px;color:#858A92;margin-bottom:16px}
+.scr-h{font-size:13px;color:#A9ADB4}
+.scr-call{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:4px 0 18px}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.ring{background:#121417;border-radius:18px;padding:12px 4px 10px;text-align:center}
+.ring svg{width:64px;height:64px;display:block;margin:0 auto 6px}
+.ring b{display:block;font-size:12px;font-weight:500;color:#A9ADB4}
+.ring-num{font-family:"Geist Mono",monospace;font-size:15px;font-weight:500}
+.card-d{background:#121417;border-radius:18px;padding:14px;margin-top:8px}
+.card-d small{font-size:11px;color:#858A92;text-transform:uppercase;letter-spacing:.08em}
+.card-d p{font-size:14px;margin-top:4px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:36px;margin-top:10px}
+.bars i{flex:1;border-radius:3px;background:#3CCBC0}
+
+/* sections */
+section{padding:72px 0;border-top:1px solid var(--line)}
+.kicker{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:12px}
+h2{font-size:clamp(30px,4.4vw,44px);letter-spacing:-.03em;line-height:1.08;font-weight:600;max-width:20em}
+.sub{color:var(--t2);font-size:18px;margin-top:14px;max-width:36em}
+.grid3{display:grid;gap:16px;margin-top:40px}
+@media(min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:28px}
+.card h3{font-size:20px;letter-spacing:-.015em;margin:14px 0 8px;font-weight:600}
+.card p{color:var(--t2);font-size:15px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.c-rec{color:var(--rec);background:color-mix(in srgb,var(--rec) 14%,transparent)}
+.c-strain{color:var(--strain);background:color-mix(in srgb,var(--strain) 14%,transparent)}
+.c-sleep{color:var(--sleep);background:color-mix(in srgb,var(--sleep) 14%,transparent)}
+.scale{display:flex;gap:4px;margin-top:20px}
+.scale i{height:6px;flex:1;border-radius:3px}
+
+/* coach */
+.split{display:grid;gap:40px;align-items:center}
+@media(min-width:900px){.split{grid-template-columns:1fr 1fr}}
+.list{list-style:none;margin-top:28px;display:grid;gap:18px}
+.list li{display:grid;grid-template-columns:28px 1fr;gap:12px}
+.list li span{width:28px;height:28px;border-radius:9px;background:var(--s2);display:grid;place-items:center;font-size:13px;font-weight:600;font-family:"Geist Mono",monospace}
+.list b{display:block;font-weight:600}
+.list p{color:var(--t2);font-size:15px}
+.week{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:24px}
+.day{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.day:last-child{border:0}
+.day .d{font-size:13px;color:var(--t3);font-weight:500}
+.day .w{font-weight:500;font-size:15px}
+.day .w small{display:block;color:var(--t3);font-size:13px;font-weight:400}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.today{background:var(--s2);margin:0 -12px;padding:12px;border-radius:14px;border:0}
+
+/* privacy */
+.priv{background:var(--t1);color:var(--inv);border-radius:32px;padding:clamp(28px,5vw,56px);display:grid;gap:32px}
+@media(min-width:900px){.priv{grid-template-columns:1.2fr 1fr}}
+.priv h2{color:var(--inv)}
+.priv .sub{color:color-mix(in srgb,var(--inv) 70%,transparent)}
+.priv ul{list-style:none;display:grid;gap:14px;align-content:center}
+.priv li{display:flex;gap:12px;font-size:15px;color:color-mix(in srgb,var(--inv) 85%,transparent)}
+.priv li::before{content:"";flex:none;width:10px;height:6px;margin:7px 4px 0 2px;border-left:2px solid var(--rec);border-bottom:2px solid var(--rec);transform:rotate(-45deg)}
+
+/* sources */
+.sources{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.src{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-weight:500}
+.src small{color:var(--t3);font-weight:400}
+
+/* pricing */
+.prices{display:grid;gap:16px;margin-top:40px}
+@media(min-width:760px){.prices{grid-template-columns:1fr 1fr}}
+.price{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column}
+.price.pro{border-color:var(--t1);border-width:2px}
+.price h3{font-size:22px;font-weight:600}
+.amt{font-size:40px;font-weight:600;letter-spacing:-.03em;margin:10px 0 2px}
+.amt small{font-size:16px;color:var(--t3);font-weight:400;letter-spacing:0}
+.price .note{color:var(--t3);font-size:14px}
+.price ul{list-style:none;margin:20px 0 0;display:grid;gap:10px;font-size:15px;color:var(--t2)}
+.price li{padding-left:22px;position:relative}
+.price li::before{content:"";position:absolute;left:0;top:8px;width:10px;height:6px;border-left:2px solid var(--rec);border-bottom:2px solid var(--rec);transform:rotate(-45deg)}
+
+/* faq */
+details{border-bottom:1px solid var(--line);padding:20px 0}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--t3);font-weight:400;font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--t2);margin-top:10px;max-width:44em}
+.faq{margin-top:32px;max-width:780px}
+
+/* cta + footer */
+.final{text-align:center}
+.final h2{margin:0 auto}
+.final .sub{margin:14px auto 32px}
+.final .ctas{justify-content:center}
+form.join{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:460px;margin:0 auto}
+form.join input{flex:1 1 220px;height:48px;border-radius:999px;border:1px solid var(--line2);background:var(--s1);color:var(--t1);padding:0 20px;font:inherit;font-size:15px}
+form.join .btn{height:48px}
+.thanks{display:none;color:var(--rec);font-weight:500;margin-top:14px}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--t3);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 48 48">
+    <rect x="5.5" y="8" width="5.5" height="32" rx="2.75" fill="currentColor"/>
+    <rect x="16" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/>
+    <rect x="26.5" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/>
+    <rect x="37" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="lockup" href="#top" aria-label="Tempo home"><svg><use href="#mark"/></svg>tempo</a>
+    <div class="navlinks">
+      <a class="hide-sm" href="#how">How it works</a>
+      <a class="hide-sm" href="#coach">Coach</a>
+      <a class="hide-sm" href="#privacy">Privacy</a>
+      <a class="hide-sm" href="#pricing">Pricing</a>
+      <a class="btn btn-primary btn-sm" href="#join">Join the beta</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>Beta opening soon on iPhone and Android</span>
+      <h1>Know how hard<br>to go <em>today.</em></h1>
+      <p class="lede">Tempo reads the watch data you already have in Apple Health or Health Connect and turns it into one clear call each morning: recovery, strain and sleep, with a coach that changes the plan when your body says so.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#join">Join the beta</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="fine">No new wearable. Works with the watch or ring you already wear.</p>
+    </div>
+
+    <div class="phone" aria-label="Tempo's Today screen">
+      <div class="screen">
+        <div class="scr-top"><span class="mono">7:02</span><span>Today</span></div>
+        <div class="scr-h">Monday, good morning</div>
+        <div class="scr-call">You're recovered. Go for the intervals.</div>
+        <div class="rings">
+          <div class="ring">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2E35" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#3CCBC0" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="34" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#F3F2EF" font-family="Geist Mono" font-size="15">79</text></svg>
+            <b>Recovery</b>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2E35" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#FF8A3D" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="98" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#F3F2EF" font-family="Geist Mono" font-size="15">8.4</text></svg>
+            <b>Strain</b>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2E35" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#7C80F0" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="20" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#F3F2EF" font-family="Geist Mono" font-size="15">88</text></svg>
+            <b>Sleep</b>
+          </div>
+        </div>
+        <div class="card-d">
+          <small>Today's plan</small>
+          <p>Run · 5 × 3 min at threshold, 38 min</p>
+        </div>
+        <div class="card-d">
+          <small>Why</small>
+          <p>HRV is above your normal and you slept 7 h 42. Your legs have had two easy days.</p>
+          <div class="bars" aria-hidden="true">
+            <i style="height:45%;opacity:.5"></i><i style="height:60%;opacity:.5"></i><i style="height:40%;opacity:.5"></i><i style="height:70%;opacity:.5"></i><i style="height:55%;opacity:.5"></i><i style="height:65%;opacity:.5"></i><i style="height:90%"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="kicker">Three numbers</p>
+      <h2 class="reveal">Every morning, the whole picture in one glance.</h2>
+      <p class="sub reveal">Tempo learns your own normal over two weeks, then scores each day against you, not against an average.</p>
+      <div class="grid3">
+        <div class="card reveal">
+          <span class="chip c-rec">Recovery</span>
+          <h3>How ready you are</h3>
+          <p>Heart-rate variability, resting heart rate and sleep against your baseline, plus the load you've carried. One number from 0 to 100, and a plain sentence on what moved it.</p>
+          <div class="scale"><i style="background:var(--low)"></i><i style="background:var(--mid)"></i><i style="background:var(--rec)"></i></div>
+        </div>
+        <div class="card reveal">
+          <span class="chip c-strain">Strain</span>
+          <h3>How much you've done</h3>
+          <p>Every heartbeat above rest adds up, from a hard run to a long walk. See today's target and where you stand, live during a workout.</p>
+          <div class="scale"><i style="background:#FFD9A8"></i><i style="background:#FFB066"></i><i style="background:#FF8A3D"></i><i style="background:#E8602C"></i></div>
+        </div>
+        <div class="card reveal">
+          <span class="chip c-sleep">Sleep</span>
+          <h3>How well you slept</h3>
+          <p>Hours against what you need, stages, consistency and timing. Tempo tells you when to be in bed tonight to wake up ready.</p>
+          <div class="scale"><i style="background:var(--sleep)"></i><i style="background:var(--rem)"></i><i style="background:var(--line2)"></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="coach">
+    <div class="wrap split">
+      <div>
+        <p class="kicker">Tempo Coach</p>
+        <h2 class="reveal">A plan that bends when you do.</h2>
+        <p class="sub reveal">Set a goal: a faster 10K, getting stronger, sleeping better. Tempo builds the week and adjusts it every morning to how you actually recovered.</p>
+        <ul class="list">
+          <li class="reveal"><span>1</span><div><b>Today, with the how and the why</b><p>The session, the paces or the weights, and the reason it's today's pick.</p></div></li>
+          <li class="reveal"><span>2</span><div><b>Move or skip, without guilt</b><p>Poor night? Tempo shifts the hard day and keeps the week on track.</p></div></li>
+          <li class="reveal"><span>3</span><div><b>Progress you can see</b><p>Week in review, trends over months, and a strength log that tells you when to add weight.</p></div></li>
+        </ul>
+      </div>
+      <div class="week reveal" aria-label="Example week plan">
+        <div class="day"><span class="d">Mon</span><span class="w">Easy run<small>35 min, zone 2</small></span><span class="tag c-rec">Done</span></div>
+        <div class="day"><span class="d">Tue</span><span class="w">Strength<small>Lower body · 45 min</small></span><span class="tag c-rec">Done</span></div>
+        <div class="day today"><span class="d">Wed</span><span class="w">Intervals<small>5 × 3 min at threshold</small></span><span class="tag c-strain">Today</span></div>
+        <div class="day"><span class="d">Thu</span><span class="w">Rest<small>Walk if you feel like it</small></span><span class="tag" style="color:var(--t3)">Planned</span></div>
+        <div class="day"><span class="d">Fri</span><span class="w">Strength<small>Upper body · 40 min</small></span><span class="tag" style="color:var(--t3)">Planned</span></div>
+        <div class="day"><span class="d">Sat</span><span class="w">Long run<small>70 min, easy</small></span><span class="tag" style="color:var(--t3)">Planned</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">Works with what you wear</p>
+      <h2 class="reveal">No new device to buy.</h2>
+      <p class="sub reveal">If your watch or ring writes heart rate and sleep to your phone's health store, Tempo can read it. During setup it checks what it found and tells you if a source gives it poor data.</p>
+      <div class="sources reveal">
+        <div class="src">Apple Health <small>iPhone</small></div>
+        <div class="src">Health Connect <small>Android</small></div>
+        <div class="src">Apple Watch, Garmin, Pixel Watch, Galaxy Watch, Oura… <small>through your health app</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <div class="priv reveal">
+        <div>
+          <p class="kicker" style="color:inherit;opacity:.6">Privacy</p>
+          <h2>Your health data is yours. We can't read it.</h2>
+          <p class="sub">Tempo does its work on your phone. When it backs up, it encrypts your data first, with a key only you hold.</p>
+        </div>
+        <ul>
+          <li>Scores are worked out on your phone</li>
+          <li>Backups are end-to-end encrypted</li>
+          <li>Tempo only reads from Health and never writes to it</li>
+          <li>No ads, and your data is never sold</li>
+          <li>Export or delete everything at any time</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <p class="kicker">Pricing</p>
+      <h2 class="reveal">Free to start. Pro for the coach.</h2>
+      <p class="sub reveal">Everyone in the beta gets Pro free.</p>
+      <div class="prices">
+        <div class="price reveal">
+          <h3>Free</h3>
+          <div class="amt">$0</div>
+          <p class="note">For good</p>
+          <ul>
+            <li>Recovery, strain and sleep, with the detail behind each</li>
+            <li>Day timeline and workouts</li>
+            <li>30 days of trends</li>
+            <li>Journal and the daily check-in</li>
+            <li>Weekly report</li>
+            <li>Export all your data</li>
+          </ul>
+        </div>
+        <div class="price pro reveal">
+          <h3>Pro</h3>
+          <div class="amt">$39.99 <small>/ year</small></div>
+          <p class="note">7-day free trial · or $5.99 a month · $99.99 lifetime</p>
+          <ul>
+            <li>Everything in Free</li>
+            <li>Tempo Coach: adaptive plan, goals and progression</li>
+            <li>Full trend history and cardio load</li>
+            <li>Tempo Age, with your blood work</li>
+            <li>Strength progression and muscle freshness</li>
+            <li>What your journal habits do to your recovery</li>
+          </ul>
+        </div>
+      </div>
+      <p class="fine">Prices are in US dollars and may differ by country.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">Questions</p>
+      <h2 class="reveal">Good to know</h2>
+      <div class="faq">
+        <details><summary>Do I need a specific wearable?</summary><p>No. Tempo reads Apple Health on iPhone or Health Connect on Android. Any watch or ring that writes heart rate and sleep there will work. Heart-rate variability and sleep stages make the scores sharper.</p></details>
+        <details><summary>How long until the scores are accurate?</summary><p>Tempo shows numbers from day one, but it needs about 14 nights to learn your normal. Until then it marks the scores as calibrating.</p></details>
+        <details><summary>Is Tempo a medical device?</summary><p>No. Tempo is for training and general wellbeing. It doesn't diagnose or treat anything. Talk to a doctor about health concerns.</p></details>
+        <details><summary>What happens to my data if I stop paying?</summary><p>You keep the free tier and every bit of your history. Pro features lock, and your data doesn't.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="join" class="final">
+    <div class="wrap">
+      <svg width="48" height="48" style="color:var(--t1);margin-bottom:20px"><use href="#mark"/></svg>
+      <h2 class="reveal">Train on your body's tempo.</h2>
+      <p class="sub reveal">Join the beta and get Pro free while it runs.</p>
+      <form class="join" onsubmit="event.preventDefault();this.style.display='none';document.querySelector('.thanks').style.display='block'">
+        <input type="email" required placeholder="you@example.com" aria-label="Email address">
+        <button class="btn btn-primary" type="submit">Join the beta</button>
+      </form>
+      <p class="thanks">Thanks! We'll email you when your invite is ready.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="lockup" style="font-size:16px"><svg style="width:20px;height:20px"><use href="#mark"/></svg>tempo</span>
+    <span>Not a medical device. Apple Health is a trademark of Apple Inc. Health Connect is a trademark of Google LLC.</span>
+  </div>
+</footer>
+
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
