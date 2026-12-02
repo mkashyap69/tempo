@@ -75,7 +75,7 @@ String nudgePayload(sc.NudgeSpec n) => jsonEncode({
     desc: 'Your session reminder, a missed-session check and daily actions.',
     imp: Importance.defaultImportance,
   ),
-  sc.NudgeKind.winddown => (
+  sc.NudgeKind.winddown || sc.NudgeKind.nap => (
     id: 'coach_bedtime',
     name: 'Bedtime',
     desc: 'A wind-down reminder before tonight’s bedtime.',

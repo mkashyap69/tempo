@@ -15,6 +15,7 @@ import 'longevity_service.dart';
 import 'notifications.dart';
 import 'pause.dart';
 import 'profile.dart';
+import 'rough_night.dart' show napAtFor;
 import 'score_service.dart';
 import 'today.dart';
 
@@ -287,6 +288,7 @@ class CoachNotifier {
     final sleepPlan = await loadSleepPlan(db, now: now);
     return sc.NudgeContext(
       model: model,
+      napAt: napAtFor(t),
       seed: day.year * 1000 + day.month * 40 + day.day,
       now: now,
       wake: t.wakeMinute,

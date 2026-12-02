@@ -87,6 +87,7 @@ String kindName(sc.NudgeKind k) => switch (k) {
   sc.NudgeKind.weekGoal => 'Week goal check-in',
   sc.NudgeKind.insight => 'Insights',
   sc.NudgeKind.comeback => 'Catch-up after days away',
+  sc.NudgeKind.nap => 'Nap window',
 };
 
 String kindWhen(sc.NudgeKind k) => switch (k) {
@@ -107,6 +108,7 @@ String kindWhen(sc.NudgeKind k) => switch (k) {
   sc.NudgeKind.insight =>
     'Something new in your data, quietly, if you haven’t opened Tempo',
   sc.NudgeKind.comeback => 'After 3 and 7 days away, then never',
+  sc.NudgeKind.nap => 'Early afternoon, only after a rough night',
 };
 
 /// Tempo Coach notifications: which kinds, how many, and your slots.

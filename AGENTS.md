@@ -36,6 +36,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.14.1+15 | Merged main: algo 13 (recovery's load against your usual hard day, the sleep normal held at your need) and lean mass from profile weight and waist when no scale writes body fat |
 | 0.15.0+16 | Your focus for 90 days: Tempo ranks what holds you back most (bedtime spread, sleep against need, strength missing, moderate minutes, a blood marker out of range), you pick one; a card under the call on Today and on Health, a focus screen with the measure week by week; a sleep focus starts the 21-day sleep plan and the bedtime nudge, a strength focus adds two lift days; insights stick to the focus |
 | 0.16.0+17 | Balance check and seasons: five kinds of fitness scored 1–10 from your workouts (mobility self-rated) in Health → More; four 12-week seasons, lowest area first, after any race; a season changes the week's lift days, hard sessions and sports; Train shows the season you're in |
+| 0.17.0+18 | Rough-night plan: after a night 90+ minutes under your need, or 2+ hours late and short, Today shows five steps under the call (up at your usual time, read from sleep; daylight early; a lighter day; a 20-minute nap before 15:00; bed at your usual time) and a Nap window notification in the early afternoon |
 
 Add a row with every bump.
 

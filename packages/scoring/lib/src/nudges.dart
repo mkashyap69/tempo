@@ -32,6 +32,10 @@ enum NudgeKind {
   weekGoal,
   insight,
   comeback,
+
+  /// 0.17.0: the nap window after a rough night. Kept last: ids follow
+  /// the index.
+  nap,
 }
 
 /// How a kind interrupts. Passive ones go quietly to the shade.
@@ -60,6 +64,7 @@ const defaultKinds = {
   NudgeKind.weekGoal,
   NudgeKind.insight,
   NudgeKind.comeback,
+  NudgeKind.nap,
 };
 
 final class NudgeAction {
@@ -153,6 +158,7 @@ final class NudgeContext {
     this.healthSentToday = false,
     this.journalPending = false,
     this.model,
+    this.napAt,
     this.seed = 0,
     this.needTonight,
     this.sleepPlanLine,
@@ -213,6 +219,9 @@ final class NudgeContext {
 
   /// Learned timing (C5); null keeps the fixed defaults.
   final SlotModel? model;
+
+  /// After a rough night (0.17.0): when the nap window opens today.
+  final DateTime? napAt;
 
   /// Seeds the sampler so one day's refreshes agree with each other.
   final int seed;
@@ -492,6 +501,21 @@ List<NudgeSpec> planNudges(NudgeContext c) {
     }
   }
 
+  // The nap window after a rough night.
+  final nap = c.napAt;
+  if (nap != null && on(NudgeKind.nap) && future(nap) && !quiet(nap)) {
+    out.add(
+      NudgeSpec(
+        kind: NudgeKind.nap,
+        id: nudgeId(NudgeKind.nap, 0),
+        fireAt: nap,
+        title: 'Nap window',
+        body: '20 minutes now beats an hour later. Set an alarm; you’ll still sleep tonight.',
+        actions: const [NudgeAction('got_it', 'Got it')],
+      ),
+    );
+  }
+
   // Rate a detected workout.
   if (c.rpeWorkout != null && on(NudgeKind.rpe) && !quiet(soon)) {
     out.add(
@@ -670,6 +694,7 @@ const _priority = [
   NudgeKind.missed,
   NudgeKind.rpe,
   NudgeKind.winddown,
+  NudgeKind.nap,
   NudgeKind.win,
   NudgeKind.comeback,
   NudgeKind.weekGoal,

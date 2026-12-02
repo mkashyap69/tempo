@@ -35,6 +35,7 @@ import 'sleep.dart' show SleepScreen, TonightCard;
 import 'strain.dart' show StrainScreen;
 import 'today_parts.dart';
 import 'focus.dart' show FocusCard;
+import 'rough_night.dart' show RoughNightCard;
 import 'today_v3.dart';
 import 'coach_replies.dart' show CoachSuggestCard;
 import 'plan_week.dart' show PlanNextWeekCard;
@@ -546,6 +547,7 @@ abstract final class TodayBody {
               ),
             rings,
             if (evening) TonightCard(t: t) else call,
+            if (!evening) RoughNightCard(t: t),
             const FocusCard(),
             if (!evening) const CoachSuggestCard(),
             if (!evening) ?session,
@@ -570,6 +572,7 @@ abstract final class TodayBody {
               ),
             rings,
             call,
+            RoughNightCard(t: t),
             const FocusCard(),
             const CoachSuggestCard(),
             ?session,

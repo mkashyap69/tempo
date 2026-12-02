@@ -39,6 +39,7 @@ export 'src/quick_tags.dart';
 export 'src/recovery.dart';
 export 'src/reflection.dart';
 export 'src/resting_hr.dart';
+export 'src/rough_night.dart';
 export 'src/routines.dart';
 export 'src/sleep.dart';
 export 'src/sleep_habits.dart';

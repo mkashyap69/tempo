@@ -156,9 +156,11 @@ final class Season {
 
   /// 0-based week of the season [day] is in.
   int weekOf(DateTime day) =>
-      DateTime.utc(day.year, day.month, day.day)
-          .difference(DateTime.utc(start.year, start.month, start.day))
-          .inDays ~/
+      DateTime.utc(
+        day.year,
+        day.month,
+        day.day,
+      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays ~/
       7;
 }
 
@@ -190,7 +192,8 @@ Set<int> spreadDays(Set<int> avail, Set<int> mine, int n, {int? longDay}) {
 /// muscular endurance HIIT in your sports, two lifts and one hard session;
 /// aerobic one hard session and one lift (the easy volume is the point).
 CoachPrefs prefsForSeason(CoachPrefs p, FitnessArea a) {
-  Set<int> lifts(int n) => spreadDays(p.days, p.liftDays, n, longDay: p.longDay);
+  Set<int> lifts(int n) =>
+      spreadDays(p.days, p.liftDays, n, longDay: p.longDay);
   final (Set<int> l, int hard, Set<Sport> likes) = switch (a) {
     FitnessArea.strength => (lifts(3), 1, {...p.likes, Sport.strength}),
     FitnessArea.speed => (lifts(2), 2, p.likes),
@@ -200,7 +203,11 @@ CoachPrefs prefsForSeason(CoachPrefs p, FitnessArea a) {
       1,
       p.likes,
     ),
-    FitnessArea.mobility => (p.liftDays, p.hardPerWeek, {...p.likes, Sport.yoga}),
+    FitnessArea.mobility => (
+      p.liftDays,
+      p.hardPerWeek,
+      {...p.likes, Sport.yoga},
+    ),
   };
   return CoachPrefs(
     goal: p.goal,
