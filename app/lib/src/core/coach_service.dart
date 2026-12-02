@@ -14,6 +14,7 @@ import 'pause.dart';
 import 'coach_proposal.dart';
 import 'week_override.dart';
 import 'profile.dart';
+import 'seasons.dart' show seasonFor;
 import 'score_service.dart' show hrIntervalKey;
 
 DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
@@ -135,8 +136,12 @@ class CoachService {
     final focus = await loadFocus(db);
     // No progression while the baseline is still being learned.
     final block = general ? null : await blockWeekFor(db, mon);
+    // 0.16.0: a season reshapes the week (not during a race block).
+    final season = await seasonFor(db, mon);
+    var prefs = prefsForWeek(profile.prefs, override);
+    if (season != null) prefs = sc.prefsForSeason(prefs, season.area);
     final planned = sc.weekPlan(
-      prefsForWeek(profile.prefs, override),
+      prefs,
       general: general,
       focus: focus != null && focus.activeOn(mon.add(const Duration(days: 6)))
           ? focus.lever

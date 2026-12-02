@@ -5,6 +5,7 @@ import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
 import 'body_check.dart';
+import 'balance.dart' show BalanceScreen;
 import 'focus.dart' show FocusCard;
 import 'health_v3.dart' show HealthTiles;
 import 'highlight.dart' show LastTimeCard, DiscoveriesSection;
@@ -532,6 +533,11 @@ extension on _TrendsState {
           title: 'More',
           child: CardList(
             children: [
+              ListRow(
+                'Balance check',
+                sub: 'Five kinds of fitness, and seasons for the weakest',
+                onTap: () => push(context, const BalanceScreen()),
+              ),
               ListRow(
                 'Trends',
                 sub: 'Every number over 7 days to a year, with your week',

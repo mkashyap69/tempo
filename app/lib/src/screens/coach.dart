@@ -23,6 +23,7 @@ import 'nav.dart';
 import 'plan_changes.dart';
 import 'plan_parts.dart';
 import 'train_v3.dart';
+import 'balance.dart' show SeasonCard;
 import 'plan_week.dart';
 import 'shared.dart';
 import 'weekly_plan.dart';
@@ -165,6 +166,8 @@ class CoachScreen extends ConsumerWidget {
         PlanDaysSection(t),
         PlanWeekCard(t),
         const PlanNextWeekCard(),
+        // 0.16.0: the season you're in.
+        const SeasonCard(),
         const PlanChangesSummary(),
         const PlanGoalCard(),
         const FreshnessMini(),

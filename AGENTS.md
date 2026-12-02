@@ -35,6 +35,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.14.0+14 | Background sync: every hour instead of every 3 hours; on iPhone, Apple Health wakes Tempo when it has new data; widgets refresh after every background run; the band gets a second try on Android; You → Sync health shows the last background runs and each setting that stops them, with a tap to fix; the battery ask comes back every 14 days (3 times at most) |
 | 0.14.1+15 | Merged main: algo 13 (recovery's load against your usual hard day, the sleep normal held at your need) and lean mass from profile weight and waist when no scale writes body fat |
 | 0.15.0+16 | Your focus for 90 days: Tempo ranks what holds you back most (bedtime spread, sleep against need, strength missing, moderate minutes, a blood marker out of range), you pick one; a card under the call on Today and on Health, a focus screen with the measure week by week; a sleep focus starts the 21-day sleep plan and the bedtime nudge, a strength focus adds two lift days; insights stick to the focus |
+| 0.16.0+17 | Balance check and seasons: five kinds of fitness scored 1–10 from your workouts (mobility self-rated) in Health → More; four 12-week seasons, lowest area first, after any race; a season changes the week's lift days, hard sessions and sports; Train shows the season you're in |
 
 Add a row with every bump.
 

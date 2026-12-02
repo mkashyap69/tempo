@@ -73,7 +73,7 @@ void main() {
     expect(v.weeks.first.value, isNotNull); // the 14 nights before
 
     await endFocus(db);
-    expect(await loadFocus(db), isNull);
+    expect(await loadFocusPlan(db), isNull);
     expect(await db.setting(Keys.sleepPlan), isNull);
     expect(await db.setting(Keys.bedtimeNudge), '45');
   });

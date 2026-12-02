@@ -6,7 +6,7 @@ import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
 import '../core/coach_service.dart' show dayOf;
-import '../core/focus.dart' show loadFocus;
+import '../core/focus.dart' show loadFocusPlan;
 import '../core/everyday.dart' show signalName;
 import '../core/format.dart' show dayShort;
 import '../core/home_widgets.dart';
@@ -237,7 +237,7 @@ final todayHighlightProvider = FutureProvider<sc.Highlight?>((ref) async {
   // 0.15.0: while a focus runs, insights stick to it (body signals and
   // wins always show).
   var cands = sc.highlightCandidates(facts);
-  final focus = await loadFocus(db);
+  final focus = await loadFocusPlan(db);
   final keep = focus == null ? null : sc.focusInsightKinds(focus.kind);
   if (keep != null) {
     cands = [

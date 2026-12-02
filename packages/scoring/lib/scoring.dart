@@ -5,6 +5,7 @@ library;
 
 export 'src/activity.dart';
 export 'src/baseline.dart';
+export 'src/balance.dart';
 export 'src/block.dart';
 export 'src/body.dart';
 export 'src/breathing.dart';

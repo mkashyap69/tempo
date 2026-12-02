@@ -127,6 +127,9 @@ abstract final class Keys {
   static const sleepPlan = 'sleep_plan';
   // The 90-day focus (0.15.0), JSON core/focus.dart FocusPlan.
   static const focus = 'focus_v1';
+  // The balance check's mobility rating 1–10, and the seasons (0.16.0).
+  static const mobilitySelf = 'mobility_self';
+  static const seasons = 'seasons_v1';
 
   /// Habits ticked by hand in the sleep plan: JSON {yyyy-mm-dd: [ids]}.
   static const sleepPlanTicks = 'sleep_plan_ticks';

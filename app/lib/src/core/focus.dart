@@ -62,7 +62,7 @@ final class FocusPlan {
   }
 }
 
-Future<FocusPlan?> loadFocus(st.TempoDb db) async =>
+Future<FocusPlan?> loadFocusPlan(st.TempoDb db) async =>
     FocusPlan.fromJson(await db.setting(Keys.focus));
 
 int _clock(DateTime t) => t.hour * 60 + t.minute;
@@ -171,7 +171,7 @@ Future<FocusPlan> startFocus(
   DateTime? now,
 }) async {
   final today = dayOf(now ?? DateTime.now());
-  final old = await loadFocus(db);
+  final old = await loadFocusPlan(db);
   if (old != null) await endFocus(db, now: now);
   int? bed;
   var startedSleep = false;
@@ -222,7 +222,7 @@ Future<FocusPlan> startFocus(
 /// Ends the focus and puts back what it changed (lift days, the sleep
 /// plan it started). The bedtime nudge stays on.
 Future<void> endFocus(st.TempoDb db, {DateTime? now}) async {
-  final plan = await loadFocus(db);
+  final plan = await loadFocusPlan(db);
   await db.deleteSetting(Keys.focus);
   if (plan == null) return;
   if (plan.prevLiftDays != null) {
@@ -243,15 +243,8 @@ Future<void> _rebuildWeek(st.TempoDb db, DateTime today) async {
 
 /// Two lift days a day apart among [days], yours first, never the long
 /// day. Returns [mine] unchanged when it already has two.
-Set<int> focusLiftDays(Set<int> days, Set<int> mine, {int? longDay}) {
-  final out = {...mine};
-  for (final d in [2, 4, 6, 1, 3, 5, 7]) {
-    if (out.length >= 2) break;
-    if (!days.contains(d) || d == longDay || out.contains(d)) continue;
-    if (out.every((x) => (x - d).abs() >= 2)) out.add(d);
-  }
-  return out;
-}
+Set<int> focusLiftDays(Set<int> days, Set<int> mine, {int? longDay}) =>
+    sc.spreadDays(days, mine, 2, longDay: longDay);
 
 /// One week of the focus, for the chart.
 final class FocusWeek {
@@ -344,7 +337,7 @@ Future<(double?, double?)> _measure(
 
 /// The focus as the card and screen show it, or null with none.
 Future<FocusView?> loadFocusView(st.TempoDb db, {DateTime? now}) async {
-  final plan = await loadFocus(db);
+  final plan = await loadFocusPlan(db);
   if (plan == null) return null;
   final at = now ?? DateTime.now();
   final today = dayOf(at);
