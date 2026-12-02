@@ -268,14 +268,19 @@ bool focusMet(FocusMeasure m, double value) => m.target == null
 bool inBedtimeWindow(int bedtime, int target, {int tolerance = 30}) =>
     (nightClock(bedtime) - nightClock(target)).abs() <= tolerance;
 
-/// The day of the focus (0-based) and whether it's over.
-({int day, bool done}) focusDay(DateTime start, DateTime today) {
+/// The day of the focus (0-based) and whether it's over. [extraDays]
+/// when you kept it longer at the review.
+({int day, bool done}) focusDay(
+  DateTime start,
+  DateTime today, {
+  int extraDays = 0,
+}) {
   final d = DateTime(
     today.year,
     today.month,
     today.day,
   ).difference(DateTime(start.year, start.month, start.day)).inDays;
-  return (day: max(0, d), done: d >= focusDays);
+  return (day: max(0, d), done: d >= focusDays + extraDays);
 }
 
 /// Today's insights while a focus runs: the kinds about it, plus body

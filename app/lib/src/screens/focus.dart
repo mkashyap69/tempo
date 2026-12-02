@@ -10,6 +10,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../state/providers.dart';
 import 'coach_replies.dart' show CoachLabel;
+import 'checkups.dart' show FocusReviewCard;
 import 'nav.dart';
 
 /// The running focus, or null.
@@ -102,8 +103,8 @@ class FocusCard extends ConsumerWidget {
               Expanded(
                 child: CoachLabel(
                   v.done
-                      ? 'Your focus · day 90 · time to retest'
-                      : 'Your focus · day ${v.day + 1} of ${sc.focusDays}',
+                      ? 'Your focus · time to review'
+                      : 'Your focus · day ${v.day + 1} of ${v.plan.lengthDays}',
                 ),
               ),
               Text('›', style: TempoType.titleM.c(c.text3)),
@@ -357,7 +358,7 @@ class _FocusDetailState extends ConsumerState<FocusDetailScreen> {
     final vals = [for (final w in v.weeks) showRec ? w.recovery : w.value];
     final present = [for (final x in vals) ?x];
     final top = present.isEmpty ? 1.0 : present.reduce(math.max);
-    final end = v.plan.start.add(const Duration(days: sc.focusDays));
+    final end = v.plan.start.add(Duration(days: v.plan.lengthDays));
     return TempoPage(
       children: [
         DetailHeader(
@@ -365,6 +366,7 @@ class _FocusDetailState extends ConsumerState<FocusDetailScreen> {
           subtitle: 'Started ${_dm(v.plan.start)} · retest ${_dm(end)}',
         ),
         Text(v.title, style: TempoType.titleL.c(c.text1)),
+        if (v.done) FocusReviewCard(v: v),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -373,13 +375,13 @@ class _FocusDetailState extends ConsumerState<FocusDetailScreen> {
                 Expanded(
                   child: Text(
                     v.done
-                        ? 'Day ${sc.focusDays} · time to retest'
-                        : 'Day ${v.day + 1} of ${sc.focusDays}',
+                        ? 'Day ${v.plan.lengthDays} · time to review'
+                        : 'Day ${v.day + 1} of ${v.plan.lengthDays}',
                     style: TempoType.caption.c(c.text2),
                   ),
                 ),
                 Text(
-                  v.done ? '' : '${sc.focusDays - v.day - 1} days left',
+                  v.done ? '' : '${v.plan.lengthDays - v.day - 1} days left',
                   style: TempoType.caption.c(c.text2),
                 ),
               ],
@@ -388,7 +390,7 @@ class _FocusDetailState extends ConsumerState<FocusDetailScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: ((v.day + 1) / sc.focusDays).clamp(0.0, 1.0),
+                value: ((v.day + 1) / v.plan.lengthDays).clamp(0.0, 1.0),
                 minHeight: 8,
                 backgroundColor: c.trackOff,
                 color: s.loadBuilding,

@@ -9,6 +9,7 @@ export 'src/balance.dart';
 export 'src/block.dart';
 export 'src/body.dart';
 export 'src/breathing.dart';
+export 'src/checkups.dart';
 export 'src/coach.dart';
 export 'src/coach_day.dart';
 export 'src/daily.dart';

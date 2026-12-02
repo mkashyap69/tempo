@@ -20,6 +20,7 @@ final class FocusPlan {
     this.labKey,
     this.prevLiftDays,
     this.startedSleepPlan = false,
+    this.extraDays = 0,
   });
   final sc.FocusKind kind;
   final DateTime start;
@@ -34,6 +35,11 @@ final class FocusPlan {
   /// Whether starting it started the 21-day sleep plan.
   final bool startedSleepPlan;
 
+  /// Days added at the review ("keep it 30 more days").
+  final int extraDays;
+
+  int get lengthDays => sc.focusDays + extraDays;
+
   Map<String, Object> toJson() => {
     'kind': kind.name,
     'start': st.dateKey(start),
@@ -41,6 +47,7 @@ final class FocusPlan {
     'lab': ?labKey,
     if (prevLiftDays != null) 'lifts': prevLiftDays!.toList(),
     'sleepPlan': startedSleepPlan,
+    if (extraDays > 0) 'extra': extraDays,
   };
 
   static FocusPlan? fromJson(String? raw) {
@@ -55,6 +62,7 @@ final class FocusPlan {
         labKey: j['lab'] as String?,
         prevLiftDays: (j['lifts'] as List?)?.cast<int>().toSet(),
         startedSleepPlan: j['sleepPlan'] == true,
+        extraDays: (j['extra'] as int?) ?? 0,
       );
     } on Object {
       return null;
@@ -341,7 +349,11 @@ Future<FocusView?> loadFocusView(st.TempoDb db, {DateTime? now}) async {
   if (plan == null) return null;
   final at = now ?? DateTime.now();
   final today = dayOf(at);
-  final (:day, :done) = sc.focusDay(plan.start, today);
+  final (:day, :done) = sc.focusDay(
+    plan.start,
+    today,
+    extraDays: plan.extraDays,
+  );
   final p = await loadAppProfile(db) ?? const Profile();
 
   final weeks = <FocusWeek>[];
@@ -353,7 +365,8 @@ Future<FocusView?> loadFocusView(st.TempoDb db, {DateTime? now}) async {
   );
   weeks.add(FocusWeek('Before', before.$1, before.$2));
   final shown = (day ~/ 7) + 1;
-  for (var w = (shown - 5).clamp(0, 99); w < shown && w < 13; w++) {
+  final maxWeeks = (plan.lengthDays / 7).ceil();
+  for (var w = (shown - 5).clamp(0, 99); w < shown && w < maxWeeks; w++) {
     final from = plan.start.add(Duration(days: 7 * w));
     final to = from.add(const Duration(days: 7));
     final m = await _measure(
@@ -480,5 +493,62 @@ Future<FocusView?> loadFocusView(st.TempoDb db, {DateTime? now}) async {
     sub: sub,
     nights: nights,
     progress: progress,
+  );
+}
+
+/// Keeps the running focus [days] longer (the review's "not yet").
+Future<void> extendFocus(st.TempoDb db, int days) async {
+  final p = await loadFocusPlan(db);
+  if (p == null) return;
+  final next = FocusPlan(
+    kind: p.kind,
+    start: p.start,
+    bedTarget: p.bedTarget,
+    labKey: p.labKey,
+    prevLiftDays: p.prevLiftDays,
+    startedSleepPlan: p.startedSleepPlan,
+    extraDays: p.extraDays + days,
+  );
+  await db.putSetting(Keys.focus, jsonEncode(next.toJson()));
+}
+
+/// The review at the end: the measure and recovery, before against the
+/// last two weeks, and the verdict.
+final class FocusReview {
+  const FocusReview(
+    this.before,
+    this.after,
+    this.recBefore,
+    this.recAfter,
+    this.verdict,
+  );
+  final double? before, after, recBefore, recAfter;
+  final sc.FocusVerdict verdict;
+}
+
+FocusReview focusReview(FocusView v) {
+  double? lastTwo(Iterable<double?> xs) {
+    final l = [for (final x in xs.skip(1)) ?x];
+    if (l.isEmpty) return null;
+    final t = l.length >= 2 ? l.sublist(l.length - 2) : l;
+    return t.reduce((a, b) => a + b) / t.length;
+  }
+
+  final m = v.measure;
+  final before = v.weeks.first.value;
+  final after = lastTwo(v.weeks.map((w) => w.value));
+  return FocusReview(
+    before,
+    after,
+    v.weeks.first.recovery,
+    lastTwo(v.weeks.map((w) => w.recovery)),
+    m == null
+        ? sc.FocusVerdict.noData
+        : sc.focusVerdict(
+            before: before,
+            after: after,
+            target: m.target,
+            lower: m.lower,
+          ),
   );
 }

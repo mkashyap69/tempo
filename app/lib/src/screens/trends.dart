@@ -6,6 +6,8 @@ import 'package:store/store.dart' as st;
 
 import 'body_check.dart';
 import 'balance.dart' show BalanceScreen;
+import 'checkups.dart' show CheckupsScreen, checkupsProvider;
+import '../core/checkups.dart' show dueCount;
 import 'focus.dart' show FocusCard;
 import 'health_v3.dart' show HealthTiles;
 import 'highlight.dart' show LastTimeCard, DiscoveriesSection;
@@ -505,6 +507,7 @@ class _TrendsState extends ConsumerState<TrendsScreen> {
 extension on _TrendsState {
   Widget _health(BuildContext context, TodayData? today) {
     final c = context.c;
+    final dueN = dueCount(ref.watch(checkupsProvider).value ?? const []);
     return TempoPage(
       gap: 14,
       bottom: 100,
@@ -533,6 +536,12 @@ extension on _TrendsState {
           title: 'More',
           child: CardList(
             children: [
+              ListRow(
+                'Check-ups',
+                sub: 'Retests every 3 months: run, blood, strength',
+                value: dueN == 0 ? null : '$dueN due',
+                onTap: () => push(context, const CheckupsScreen()),
+              ),
               ListRow(
                 'Balance check',
                 sub: 'Five kinds of fitness, and seasons for the weakest',

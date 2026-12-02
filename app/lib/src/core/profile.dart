@@ -130,6 +130,8 @@ abstract final class Keys {
   // The balance check's mobility rating 1–10, and the seasons (0.16.0).
   static const mobilitySelf = 'mobility_self';
   static const seasons = 'seasons_v1';
+  // Check-ups marked done, {kind: yyyy-mm-dd} (0.18.0).
+  static const checkups = 'checkups_v1';
 
   /// Habits ticked by hand in the sleep plan: JSON {yyyy-mm-dd: [ids]}.
   static const sleepPlanTicks = 'sleep_plan_ticks';
