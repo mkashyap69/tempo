@@ -15,6 +15,7 @@ export 'src/daily_call.dart';
 export 'src/day_targets.dart';
 export 'src/everyday.dart';
 export 'src/feel.dart';
+export 'src/focus.dart';
 export 'src/food.dart';
 export 'src/forecast.dart';
 export 'src/gait.dart';

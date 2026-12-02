@@ -5,6 +5,7 @@ import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
 import 'body_check.dart';
+import 'focus.dart' show FocusCard;
 import 'health_v3.dart' show HealthTiles;
 import 'highlight.dart' show LastTimeCard, DiscoveriesSection;
 import 'today_tiles.dart' show TodayTiles;
@@ -515,6 +516,8 @@ extension on _TrendsState {
           ),
         ),
         const BodyCheckCard(),
+        // 0.15.0: your 90-day focus, or a card to pick one.
+        const FocusCard(offer: true),
         const MomentCard(),
         const TempoAgeSummary(),
         // v3 (canvas "Health"): sleep, fitness, weight and blood.

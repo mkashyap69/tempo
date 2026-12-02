@@ -103,10 +103,7 @@ class BackgroundRun {
 Future<List<BackgroundRun>> loadBackgroundRuns(TempoDb db) async {
   try {
     final j = jsonDecode(await db.setting(Keys.backgroundRuns) ?? '[]');
-    return [
-      for (final e in j as List)
-        ?BackgroundRun.fromJson(e),
-    ];
+    return [for (final e in j as List) ?BackgroundRun.fromJson(e)];
   } catch (_) {
     return const [];
   }

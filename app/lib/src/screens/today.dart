@@ -34,6 +34,7 @@ import 'journal.dart' show journalProvider;
 import 'sleep.dart' show SleepScreen, TonightCard;
 import 'strain.dart' show StrainScreen;
 import 'today_parts.dart';
+import 'focus.dart' show FocusCard;
 import 'today_v3.dart';
 import 'coach_replies.dart' show CoachSuggestCard;
 import 'plan_week.dart' show PlanNextWeekCard;
@@ -545,6 +546,7 @@ abstract final class TodayBody {
               ),
             rings,
             if (evening) TonightCard(t: t) else call,
+            const FocusCard(),
             if (!evening) const CoachSuggestCard(),
             if (!evening) ?session,
             if (!evening) nextUp,
@@ -568,6 +570,7 @@ abstract final class TodayBody {
               ),
             rings,
             call,
+            const FocusCard(),
             const CoachSuggestCard(),
             ?session,
             ...coachNotes,
@@ -582,6 +585,7 @@ abstract final class TodayBody {
           body = [
             rings,
             call,
+            const FocusCard(),
             const CoachSuggestCard(),
             ?session,
             if (latest != null) RecoveryHrCard(workoutId: latest.id),
@@ -592,7 +596,13 @@ abstract final class TodayBody {
             const WeekRow(),
           ];
         case sc.DayPhase.evening:
-          body = [rings, TonightCard(t: t), if (!done) ?session, ...coachNotes];
+          body = [
+            rings,
+            TonightCard(t: t),
+            const FocusCard(),
+            if (!done) ?session,
+            ...coachNotes,
+          ];
       }
     }
 

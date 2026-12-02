@@ -125,6 +125,8 @@ abstract final class Keys {
 
   /// The 21-day sleep plan: JSON {focus, start, wake, bed}; absent = none.
   static const sleepPlan = 'sleep_plan';
+  // The 90-day focus (0.15.0), JSON core/focus.dart FocusPlan.
+  static const focus = 'focus_v1';
 
   /// Habits ticked by hand in the sleep plan: JSON {yyyy-mm-dd: [ids]}.
   static const sleepPlanTicks = 'sleep_plan_ticks';
