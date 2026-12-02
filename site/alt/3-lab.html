@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo — Open the lab</title>
+<meta name="description" content="Tempo for the data-curious: how recovery, strain and sleep are worked out, on your phone, against your own baselines.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080A;--s1:#0E1013;--line:#1F242B;--line2:#2C333C;--t1:#E8EAED;--t2:#9AA1AB;--t3:#6E7681;
+  --rec:#3CCBC0;--mid:#F0C24B;--low:#EE4F6C;--strain:#FF8A3D;--sleep:#8A8DF5;--load:#5DA1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:"Geist Mono",ui-monospace,monospace;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}@media(min-width:720px){.wrap{padding:0 32px}}
+.sans{font-family:Geist,system-ui,sans-serif}
+nav{border-bottom:1px solid var(--line2);background:var(--bg)}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;height:56px}
+.lockup{display:flex;gap:10px;align-items:center;font-weight:600;font-size:16px;text-decoration:none;color:inherit}
+.lockup svg{width:20px;height:20px}
+.lockup em{color:var(--t3);font-style:normal}
+a.cta{color:var(--bg);background:var(--rec);padding:8px 14px;text-decoration:none;font-weight:600;font-size:13px}
+.panel{background:var(--bg);border:1px solid var(--line2)}
+.hero{padding:64px 0 48px}
+.hgrid{display:grid;gap:1px;background:var(--line2);border:1px solid var(--line2)}
+@media(min-width:960px){.hgrid{grid-template-columns:1.3fr 1fr}}
+.hgrid>div{background:var(--bg);padding:32px}
+.tag{color:var(--rec);font-size:12px;letter-spacing:.1em}
+h1{font-family:Geist,sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.045em;font-weight:700;margin:18px 0 20px}
+h1 span{color:var(--t3)}
+.lede{color:var(--t2);font-family:Geist,sans-serif;font-size:17px;max-width:32em}
+.term{font-size:13px;line-height:1.9}
+.term .p{color:var(--t3)}.term .g{color:var(--rec)}.term .o{color:var(--strain)}.term .v{color:var(--sleep)}.term .y{color:var(--mid)}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--rec);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.ticker{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line2);border:1px solid var(--line2);margin-top:1px}
+@media(min-width:760px){.ticker{grid-template-columns:repeat(4,1fr)}}
+.ticker div{background:var(--bg);padding:20px}
+.ticker small{color:var(--t3);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.ticker b{display:block;font-size:28px;font-weight:500;margin-top:6px}
+.ticker i{font-style:normal;font-size:12px}
+section{padding:64px 0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:12px;margin-bottom:32px;gap:16px;flex-wrap:wrap}
+h2{font-family:Geist,sans-serif;font-size:clamp(28px,4vw,42px);letter-spacing:-.035em;font-weight:600}
+.sh span{color:var(--t3);font-size:12px}
+.formulas{display:grid;gap:1px;background:var(--line2);border:1px solid var(--line2)}
+@media(min-width:900px){.formulas{grid-template-columns:repeat(3,1fr)}}
+.f{background:var(--bg);padding:28px;display:flex;flex-direction:column;gap:14px}
+.f h3{font-family:Geist,sans-serif;font-size:20px;letter-spacing:-.02em;color:var(--c)}
+.f p{color:var(--t2);font-family:Geist,sans-serif;font-size:15px}
+.f code{display:block;background:var(--s1);border:1px solid var(--line);padding:14px;font-size:12.5px;color:var(--t1);white-space:pre-wrap}
+.f code .c{color:var(--t3)}
+.chart{background:var(--bg);border:1px solid var(--line2);padding:28px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:20px;font-size:12px;color:var(--t2);margin-top:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.specs{display:grid;gap:1px;background:var(--line2);border:1px solid var(--line2)}
+@media(min-width:760px){.specs{grid-template-columns:1fr 1fr}}
+.specs div{background:var(--bg);padding:16px 24px;display:flex;justify-content:space-between;gap:16px}
+.specs span:first-child{color:var(--t3)}
+.specs span:last-child{text-align:right}
+.ok{color:var(--rec)}
+.join{display:grid;gap:24px;align-items:center;padding:40px}
+@media(min-width:860px){.join{grid-template-columns:1fr 1fr}}
+form{display:flex;border:1px solid var(--line2)}
+input{flex:1;min-width:0;background:var(--s1);border:0;color:var(--t1);padding:0 16px;font:inherit;height:50px}
+button{background:var(--rec);color:var(--bg);border:0;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+footer{border-top:1px solid var(--line2);padding:24px 0 40px;color:var(--t3);font-size:12px;background:var(--bg)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 48 48"><rect x="5.5" y="8" width="5.5" height="32" rx="2.75" fill="currentColor"/><rect x="16" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="26.5" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="37" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/></symbol></svg>
+<nav><div class="wrap"><a class="lockup" href="#"><svg><use href="#mark"/></svg>tempo<em>/lab</em></a><a class="cta" href="#join">JOIN BETA ↗</a></div></nav>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="hgrid">
+      <div>
+        <span class="tag">● YOUR BASELINES, YOUR PHONE</span>
+        <h1>Scores you can<br>check the working<br><span>behind.</span></h1>
+        <p class="lede">Tempo turns Apple Health or Health Connect data into recovery, strain and sleep. Every score is computed on your phone, against your own 14-night baselines, and carries the algorithm version that made it.</p>
+      </div>
+      <div class="term" aria-label="Example of this morning's computation">
+        <div class="p">$ tempo today --explain</div>
+        <div>reading health store … <span class="g">ok</span></div>
+        <div>nights in baseline ........ <span class="g">14 / 14</span></div>
+        <div>hrv (rmssd) .......... <span class="g">58 ms</span> <span class="p">normal 52 ± 6</span></div>
+        <div>resting hr .......... <span class="g">51 bpm</span> <span class="p">normal 53</span></div>
+        <div>sleep ............... <span class="v">7:42</span> <span class="p">need 8:05</span></div>
+        <div>load (7d vs 28d) ..... <span class="y">1.04</span> <span class="p">maintaining</span></div>
+        <div>────────────────────────────</div>
+        <div>recovery ............ <span class="g">79</span></div>
+        <div>strain target ...... <span class="o">14.0</span></div>
+        <div>call ............... <span class="g">push: intervals</span></div>
+        <div class="p">computed on device · source: apple_health<span class="cursor"></span></div>
+      </div>
+    </div>
+    <div class="ticker">
+      <div><small>Recovery</small><b style="color:var(--rec)">79</b><i class="ok">▲ 11 vs yesterday</i></div>
+      <div><small>Strain</small><b style="color:var(--strain)">8.4</b><i style="color:var(--t3)">of 14.0 target</i></div>
+      <div><small>Sleep</small><b style="color:var(--sleep)">7:42</b><i style="color:var(--t3)">95% of need</i></div>
+      <div><small>Stress</small><b style="color:var(--mid)">Low</b><i style="color:var(--t3)">from daytime HR</i></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sh"><h2>What goes in</h2><span>// simplified, for this page</span></div>
+    <div class="formulas">
+      <div class="f" style="--c:var(--rec)"><h3>Recovery</h3><p>How today's body compares with your normal, and the load you've been carrying.</p><code>recovery = f(
+  hrv      vs baseline,
+  rhr      vs baseline,
+  sleep    vs need,
+  load     vs your usual hard day
+)  <span class="c">// 0–100</span></code></div>
+      <div class="f" style="--c:var(--strain)"><h3>Strain</h3><p>Time spent above resting heart rate, weighted by how hard it was.</p><code>strain = Σ minutes × zone weight
+<span class="c">// zones from your max and resting HR
+// target set by this morning's recovery</span></code></div>
+      <div class="f" style="--c:var(--sleep)"><h3>Sleep</h3><p>Not just hours: need, regularity and timing.</p><code>need   = base + strain debt + sleep debt
+score  = f(hours / need, stages,
+           regularity, timing)
+<span class="c">// bedtime = wake − need</span></code></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h2>Thirty days, one body</h2><span>// illustration</span></div>
+    <div class="chart">
+      <svg viewBox="0 0 900 240" aria-label="Recovery and strain over 30 days">
+        <g stroke="#1F242B"><line x1="0" y1="60" x2="900" y2="60"/><line x1="0" y1="120" x2="900" y2="120"/><line x1="0" y1="180" x2="900" y2="180"/></g>
+        <rect x="0" y="80" width="900" height="70" fill="#3CCBC0" opacity=".06"/>
+        <g fill="#FF8A3D" opacity=".55">
+          <rect x="10" y="170" width="18" height="60"/><rect x="40" y="130" width="18" height="100"/><rect x="70" y="190" width="18" height="40"/><rect x="100" y="150" width="18" height="80"/><rect x="130" y="110" width="18" height="120"/><rect x="160" y="200" width="18" height="30"/><rect x="190" y="160" width="18" height="70"/><rect x="220" y="140" width="18" height="90"/><rect x="250" y="120" width="18" height="110"/><rect x="280" y="195" width="18" height="35"/><rect x="310" y="150" width="18" height="80"/><rect x="340" y="100" width="18" height="130"/><rect x="370" y="205" width="18" height="25"/><rect x="400" y="170" width="18" height="60"/><rect x="430" y="140" width="18" height="90"/><rect x="460" y="120" width="18" height="110"/><rect x="490" y="190" width="18" height="40"/><rect x="520" y="160" width="18" height="70"/><rect x="550" y="110" width="18" height="120"/><rect x="580" y="200" width="18" height="30"/><rect x="610" y="150" width="18" height="80"/><rect x="640" y="130" width="18" height="100"/><rect x="670" y="185" width="18" height="45"/><rect x="700" y="140" width="18" height="90"/><rect x="730" y="100" width="18" height="130"/><rect x="760" y="200" width="18" height="30"/><rect x="790" y="160" width="18" height="70"/><rect x="820" y="130" width="18" height="100"/><rect x="850" y="175" width="18" height="55"/>
+        </g>
+        <polyline fill="none" stroke="#3CCBC0" stroke-width="3" stroke-linejoin="round" points="19,90 49,80 79,120 109,95 139,85 169,140 199,105 229,95 259,88 289,150 319,110 349,90 379,160 409,120 439,100 469,92 499,140 529,110 559,85 589,150 619,105 649,90 679,130 709,98 739,80 769,145 799,108 829,88 859,70"/>
+        <circle cx="859" cy="70" r="6" fill="#3CCBC0"/>
+      </svg>
+      <div class="legend"><span><i style="background:var(--rec)"></i>Recovery</span><span><i style="background:var(--strain);opacity:.55;height:8px"></i>Daily strain</span><span><i style="background:var(--rec);opacity:.2;height:8px"></i>Your normal range</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h2>Spec sheet</h2><span>// beta</span></div>
+    <div class="specs">
+      <div><span>Sources</span><span>Apple Health · Health Connect</span></div>
+      <div><span>Access to Health</span><span>Read only, never writes</span></div>
+      <div><span>Computation</span><span>On device</span></div>
+      <div><span>Backup</span><span class="ok">End-to-end encrypted</span></div>
+      <div><span>Baseline</span><span>14 nights, rolling</span></div>
+      <div><span>Score metadata</span><span>algo_version · source</span></div>
+      <div><span>Export</span><span>All your data, any time</span></div>
+      <div><span>Price</span><span>Free · Pro $39.99 / yr</span></div>
+    </div>
+  </section>
+
+  <section id="join">
+    <div class="panel join">
+      <div><h2>Run the numbers on yourself.</h2><p class="sans" style="color:var(--t2);margin-top:10px">Beta on iPhone and Android soon. Pro free for testers.</p></div>
+      <form onsubmit="event.preventDefault();this.outerHTML='<p class=&quot;ok&quot;>&gt; queued. invite on its way.</p>'"><input type="email" required placeholder="you@example.com" aria-label="Email address"><button>JOIN →</button></form>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">tempo · not a medical device · Apple Health ™ Apple Inc. · Health Connect ™ Google LLC</div></footer>
+</body>
+</html>

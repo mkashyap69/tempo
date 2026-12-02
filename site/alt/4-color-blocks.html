@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo — Three colours</title>
+<meta name="description" content="Teal for recovery, orange for strain, indigo for sleep. Tempo in three full-bleed colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0A0B0D;--paper:#F6F5F2;--teal:#3CCBC0;--orange:#FF8A3D;--indigo:#5357D4;--pink:#EBA6E6;--yellow:#F0C24B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}@media(min-width:720px){.wrap{padding:0 32px}}
+nav{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:2px solid var(--ink)}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;height:60px}
+.lockup{display:flex;gap:10px;align-items:center;font-weight:800;font-size:22px;letter-spacing:-.04em;text-decoration:none;color:inherit}
+.lockup svg{width:24px;height:24px}
+.btn{display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;background:var(--ink);color:var(--paper);border:2px solid var(--ink);font-family:inherit;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn.alt{background:var(--paper);color:var(--ink)}
+.btn.sm{height:38px;padding:0 16px;font-size:14px;box-shadow:3px 3px 0 var(--ink)}
+.hero{padding:56px 0 64px}
+h1{font-size:clamp(56px,13vw,180px);font-weight:900;letter-spacing:-.065em;line-height:.82;text-transform:uppercase}
+h1 .t{color:var(--teal)}h1 .o{color:var(--orange)}h1 .i{color:var(--indigo)}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:36px}
+.hrow p{font-size:20px;max-width:28em;font-weight:500}
+.stripes{display:flex;height:22px}
+.stripes i{flex:1}
+.block{padding:clamp(64px,9vw,112px) 0;border-top:2px solid var(--ink)}
+.block .wrap{display:grid;gap:40px;align-items:center}
+@media(min-width:900px){.block .wrap{grid-template-columns:1fr 1fr}}
+.num{font-size:clamp(140px,26vw,320px);font-weight:900;letter-spacing:-.08em;line-height:.8}
+.lbl{font-family:"Geist Mono",monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.block h2{font-size:clamp(38px,5.6vw,68px);font-weight:800;letter-spacing:-.05em;line-height:.95;margin:16px 0 18px}
+.block p{font-size:18px;max-width:30em;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chips span{border:2px solid currentColor;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.teal{background:var(--teal);color:var(--ink)}
+.orange{background:var(--orange);color:var(--ink)}
+.indigo{background:var(--indigo);color:#F3F2EF}
+.ink{background:var(--ink);color:var(--paper)}
+.ink .btn{background:var(--teal);color:var(--ink);border-color:var(--teal);box-shadow:4px 4px 0 var(--paper)}
+.cards{display:grid;gap:16px;margin-top:40px}@media(min-width:800px){.cards{grid-template-columns:repeat(3,1fr)}}
+.card{border:2px solid var(--ink);border-radius:24px;padding:28px;background:var(--paper);box-shadow:6px 6px 0 var(--ink)}
+.card h3{font-size:24px;font-weight:800;letter-spacing:-.03em;margin:12px 0 8px}
+.card p{font-weight:500;color:#3A3D42}
+.emoji{width:48px;height:48px;border-radius:14px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}
+.price{display:flex;flex-wrap:wrap;gap:24px;align-items:baseline;margin-top:24px}
+.price b{font-size:clamp(64px,10vw,120px);font-weight:900;letter-spacing:-.06em;line-height:.9}
+form{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;max-width:520px}
+input{flex:1 1 220px;height:50px;border-radius:999px;border:2px solid var(--paper);background:transparent;color:var(--paper);padding:0 20px;font:inherit;font-weight:500}
+input::placeholder{color:#858A92}
+footer{background:var(--ink);color:#858A92;padding:0 0 40px;font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 48 48"><rect x="5.5" y="8" width="5.5" height="32" rx="2.75" fill="currentColor"/><rect x="16" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="26.5" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="37" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/></symbol></svg>
+<nav><div class="wrap"><a class="lockup" href="#"><svg><use href="#mark"/></svg>tempo</a><a class="btn sm" href="#join">Join the beta</a></div></nav>
+
+<main>
+  <header class="hero">
+    <div class="wrap">
+      <h1><span class="t">Rest.</span><br><span class="o">Push.</span><br><span class="i">Sleep.</span><br>Repeat.</h1>
+      <div class="hrow">
+        <p>Tempo reads your watch through Apple Health or Health Connect and tells you which one today is. Three colours, three numbers, one clear call.</p>
+        <a class="btn" href="#join">Get early access</a>
+      </div>
+    </div>
+  </header>
+  <div class="stripes" aria-hidden="true"><i style="background:var(--teal)"></i><i style="background:var(--yellow)"></i><i style="background:var(--orange)"></i><i style="background:var(--pink)"></i><i style="background:var(--indigo)"></i></div>
+
+  <section class="block teal">
+    <div class="wrap">
+      <div class="num">79</div>
+      <div><span class="lbl">Recovery · 0–100</span><h2>Teal means go.</h2><p>HRV, resting heart rate and sleep against your own normal. High score, hard day. Low score, Tempo shifts the plan and tells you why.</p><div class="chips"><span>HRV</span><span>Resting HR</span><span>Sleep</span><span>Load</span></div></div>
+    </div>
+  </section>
+
+  <section class="block orange">
+    <div class="wrap">
+      <div class="num">8.4</div>
+      <div><span class="lbl">Strain · today</span><h2>Orange is the effort.</h2><p>Every minute above rest counts, runs and lifts and long days on your feet. You get a target each morning and watch it fill live, right on your lock screen.</p><div class="chips"><span>Live pace</span><span>Heart-rate zones</span><span>Strength sets</span></div></div>
+    </div>
+  </section>
+
+  <section class="block indigo">
+    <div class="wrap">
+      <div class="num">8:05</div>
+      <div><span class="lbl">Sleep · needed tonight</span><h2>Indigo is how you get it back.</h2><p>Your sleep need goes up after a hard day. Tempo tells you tonight's number and the time to be in bed, and builds a 21-day plan if your nights drift.</p><div class="chips"><span>Stages</span><span>Regularity</span><span>Bedtime</span></div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap" style="display:block">
+      <span class="lbl">And then</span>
+      <h2>A coach that reads the colours.</h2>
+      <div class="cards">
+        <div class="card"><div class="emoji" style="background:var(--teal)">1</div><h3>A plan that bends</h3><p>Set a goal. Tempo builds the week and moves the hard day when your recovery is low.</p></div>
+        <div class="card"><div class="emoji" style="background:var(--orange)">2</div><h3>Get stronger</h3><p>A strength log that tells you when to add weight and which muscles are fresh.</p></div>
+        <div class="card"><div class="emoji" style="background:var(--pink)">3</div><h3>Learn what works</h3><p>Log habits in a tap. See which ones lift or sink your recovery.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" style="background:var(--yellow)">
+    <div class="wrap">
+      <div><span class="lbl">Pricing</span><h2>Scores free. Coach for less than a coffee a month.</h2><p>Pro is $39.99 a year with a 7-day trial, $5.99 a month, or $99.99 once. Free for everyone in the beta.</p></div>
+      <div class="price"><b>$0</b><span style="font-weight:700">to start, for good</span></div>
+    </div>
+  </section>
+
+  <section class="block ink" id="join">
+    <div class="wrap">
+      <div><h2 style="font-size:clamp(48px,8vw,104px)">Your colours are waiting.</h2></div>
+      <div><p>Join the beta on iPhone or Android. Your data is encrypted on your phone before it's backed up. Only you hold the key.</p>
+        <form onsubmit="event.preventDefault();this.innerHTML='<p style=&quot;color:var(--teal);font-weight:700&quot;>You\'re on the list!</p>'"><input type="email" required placeholder="you@example.com" aria-label="Email address"><button class="btn">Join</button></form></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Tempo is not a medical device. Apple Health is a trademark of Apple Inc. Health Connect is a trademark of Google LLC.</div></footer>
+</body>
+</html>

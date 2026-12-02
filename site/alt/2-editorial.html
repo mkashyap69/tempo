@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo — A day with Tempo</title>
+<meta name="description" content="An editorial walk through one day with Tempo, from the morning call to tonight's bedtime.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F5F2;--s1:#FFFFFF;--s2:#EFEEEA;--line:#DAD7D0;--t1:#121316;--t2:#575B62;--t3:#6B6F76;
+  --rec:#0B958C;--strain:#E8602C;--sleep:#5357D4;--mid:#A87A00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121110;--s1:#1B1A18;--s2:#23221F;--line:#33312D;--t1:#F3F0EA;--t2:#B3AEA5;--t3:#8F8A82;--rec:#3CCBC0;--strain:#FF8A3D;--sleep:#8A8DF5;--mid:#F0C24B}}
+:root[data-theme="dark"]{--bg:#121110;--s1:#1B1A18;--s2:#23221F;--line:#33312D;--t1:#F3F0EA;--t2:#B3AEA5;--t3:#8F8A82;--rec:#3CCBC0;--strain:#FF8A3D;--sleep:#8A8DF5;--mid:#F0C24B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:Geist,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}@media(min-width:720px){.wrap{padding:0 40px}}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;height:64px;font-size:14px}
+.lockup{display:flex;gap:9px;align-items:center;font-weight:600;font-size:19px;letter-spacing:-.03em;text-decoration:none;color:inherit}
+.lockup svg{width:22px;height:22px}
+nav a.j{color:var(--t1);text-underline-offset:4px}
+.mast{padding:80px 0 56px;border-bottom:1px solid var(--line)}
+.issue{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--t3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(56px,11vw,148px);line-height:.88;letter-spacing:-.03em}
+h1 em{color:var(--rec)}
+.deck{display:grid;gap:28px;margin-top:40px}@media(min-width:820px){.deck{grid-template-columns:1fr 1fr}}
+.deck p{font-size:19px;color:var(--t2);max-width:30em}
+.deck p:first-child::first-letter{font-family:"Instrument Serif",serif;float:left;font-size:72px;line-height:.8;padding:6px 10px 0 0;color:var(--t1)}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:999px;background:var(--t1);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;border:0;font-family:inherit;cursor:pointer}
+
+.hour{display:grid;gap:24px;padding:72px 0;border-bottom:1px solid var(--line)}
+@media(min-width:860px){.hour{grid-template-columns:200px 1fr 1fr;gap:48px;align-items:start}}
+.time{font-family:"Instrument Serif",serif;font-size:64px;line-height:1;color:var(--c)}
+.time small{display:block;font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--t3);margin-top:10px}
+.hour h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(34px,4.6vw,52px);line-height:1.02;letter-spacing:-.015em;margin-bottom:16px}
+.hour p{color:var(--t2);font-size:17px}
+.fig{background:var(--s1);border:1px solid var(--line);border-radius:4px;padding:24px;font-size:15px}
+.fig .cap{font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.big{font-family:"Instrument Serif",serif;font-size:96px;line-height:.9;color:var(--c)}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row:last-of-type{border:0}
+.bars{display:flex;gap:4px;align-items:flex-end;height:80px}
+.bars i{flex:1;background:var(--c);border-radius:2px}
+.quote{padding:96px 0;border-bottom:1px solid var(--line);text-align:center}
+.quote p{font-family:"Instrument Serif",serif;font-size:clamp(32px,5vw,60px);line-height:1.08;max-width:18em;margin:0 auto;font-style:italic}
+.quote span{display:block;margin-top:20px;font-size:14px;color:var(--t3)}
+.cols{display:grid;gap:40px;padding:80px 0;border-bottom:1px solid var(--line)}
+@media(min-width:820px){.cols{grid-template-columns:repeat(3,1fr)}}
+.cols h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:30px;margin-bottom:10px}
+.cols p{color:var(--t2)}
+.end{padding:96px 0;text-align:center}
+.end h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(44px,7vw,88px);line-height:.95}
+.end p{color:var(--t2);margin:16px 0 32px}
+form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:460px;margin:0 auto}
+input{flex:1 1 220px;height:48px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--t1);padding:0 20px;font:inherit}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--t3);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 48 48"><rect x="5.5" y="8" width="5.5" height="32" rx="2.75" fill="currentColor"/><rect x="16" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="26.5" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/><rect x="37" y="27" width="5.5" height="13" rx="2.75" fill="currentColor"/></symbol></svg>
+<nav><div class="wrap"><a class="lockup" href="#"><svg><use href="#mark"/></svg>tempo</a><a class="j" href="#join">Join the beta →</a></div></nav>
+
+<main>
+  <header class="mast">
+    <div class="wrap">
+      <div class="issue"><span>A day with Tempo</span><span>Recovery · Strain · Sleep</span></div>
+      <h1>Listen to<br>the body<br>you <em>train.</em></h1>
+      <div class="deck">
+        <p>Your watch records thousands of heartbeats a night. Tempo reads them from Apple Health or Health Connect, compares them with your own normal, and tells you in plain words what kind of day it should be.</p>
+        <p>No new gadget, no dashboard to decode. Just a morning call, a plan that bends around it, and a bedtime that sets up tomorrow.<br><br><a class="btn" href="#join">Join the beta</a></p>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <article class="hour" style="--c:var(--rec)">
+      <div class="time">07:02<small>The morning call</small></div>
+      <div><h2>You wake up. Tempo has already done the maths.</h2><p>Heart-rate variability, resting heart rate and last night's sleep, set against fourteen nights of your own baseline. One number, one sentence, one decision.</p></div>
+      <div class="fig"><div class="big">79</div><div style="margin-top:6px;font-weight:600">Recovered. Go for the intervals.</div><p style="font-size:14px;margin-top:6px">HRV 12% above your normal · slept 7 h 42</p><div class="cap">Fig. 1 — Recovery, Wednesday</div></div>
+    </article>
+
+    <article class="hour" style="--c:var(--strain)">
+      <div class="time">12:30<small>The session</small></div>
+      <div><h2>The plan already knows how you slept.</h2><p>Tempo Coach set this week's run around your goal, then moved Tuesday's intervals here after a short night. Paces, sets and the reason it's today, all in one card.</p></div>
+      <div class="fig"><div class="row"><span>Warm-up</span><span>10 min easy</span></div><div class="row"><span>5 × 3 min</span><span>4:35 /km</span></div><div class="row"><span>Recoveries</span><span>2 min jog</span></div><div class="row"><span>Strain</span><span>12.1 of 14</span></div><div class="cap">Fig. 2 — Today's session</div></div>
+    </article>
+
+    <article class="hour" style="--c:var(--mid)">
+      <div class="time">18:10<small>The note</small></div>
+      <div><h2>A glass of wine, a late dinner. Logged in a tap.</h2><p>Over weeks, the journal shows what each habit actually does to your recovery. Not a rule from a book; a pattern from your own nights.</p></div>
+      <div class="fig"><div class="bars"><i style="height:70%"></i><i style="height:62%"></i><i style="height:40%;opacity:.45"></i><i style="height:74%"></i><i style="height:38%;opacity:.45"></i><i style="height:68%"></i><i style="height:72%"></i></div><div class="cap">Fig. 3 — Recovery after late meals (faded)</div></div>
+    </article>
+
+    <article class="hour" style="--c:var(--sleep)">
+      <div class="time">22:40<small>The bedtime</small></div>
+      <div><h2>Tomorrow starts tonight.</h2><p>Hard sessions raise how much sleep you need. Tempo works out tonight's number and the time to be in bed to reach it.</p></div>
+      <div class="fig"><div class="big">8:05</div><div style="margin-top:6px;font-weight:600">Sleep needed tonight</div><p style="font-size:14px;margin-top:6px">In bed by 22:40 to wake at 06:50</p><div class="cap">Fig. 4 — Tonight</div></div>
+    </article>
+  </div>
+
+  <div class="quote wrap"><p>"Your data is encrypted on your phone before it's backed up. Only you hold the key."</p><span>Tempo's privacy promise, in one sentence</span></div>
+
+  <div class="wrap cols">
+    <div><h3>Works with your watch</h3><p>Anything that writes heart rate and sleep to Apple Health or Health Connect. Tempo checks what it finds when you set up.</p></div>
+    <div><h3>Free, then Pro</h3><p>Scores, trends and the journal are free for good. Pro adds the coach, Tempo Age and strength progression for $39.99 a year.</p></div>
+    <div><h3>Not a medical device</h3><p>Tempo is for training and wellbeing. It doesn't diagnose or treat anything.</p></div>
+  </div>
+
+  <section class="end" id="join">
+    <div class="wrap">
+      <h2>Begin tomorrow morning.</h2>
+      <p>The beta opens soon on iPhone and Android. Pro is free while it runs.</p>
+      <form onsubmit="event.preventDefault();this.innerHTML='<p>Thanks. We\'ll write when your invite is ready.</p>'"><input type="email" required placeholder="you@example.com" aria-label="Email address"><button class="btn">Join</button></form>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Tempo · Apple Health is a trademark of Apple Inc. Health Connect is a trademark of Google LLC.</div></footer>
+</body>
+</html>
