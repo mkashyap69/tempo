@@ -36,6 +36,9 @@ enum NudgeKind {
   /// 0.17.0: the nap window after a rough night. Kept last: ids follow
   /// the index.
   nap,
+
+  /// 0.19.0: morning daylight, when you track it in your journal.
+  daylight,
 }
 
 /// How a kind interrupts. Passive ones go quietly to the shade.
@@ -65,6 +68,7 @@ const defaultKinds = {
   NudgeKind.insight,
   NudgeKind.comeback,
   NudgeKind.nap,
+  NudgeKind.daylight,
 };
 
 final class NudgeAction {
@@ -98,6 +102,7 @@ final class NudgeSpec {
 
   NudgeLevel get level =>
       kind == NudgeKind.brief ||
+          kind == NudgeKind.daylight ||
           kind == NudgeKind.weekly ||
           kind == NudgeKind.journal ||
           kind == NudgeKind.insight
@@ -159,6 +164,7 @@ final class NudgeContext {
     this.journalPending = false,
     this.model,
     this.napAt,
+    this.daylightAt,
     this.seed = 0,
     this.needTonight,
     this.sleepPlanLine,
@@ -222,6 +228,10 @@ final class NudgeContext {
 
   /// After a rough night (0.17.0): when the nap window opens today.
   final DateTime? napAt;
+
+  /// When to suggest morning daylight (0.19.0), or null when you don't
+  /// track it.
+  final DateTime? daylightAt;
 
   /// Seeds the sampler so one day's refreshes agree with each other.
   final int seed;
@@ -516,6 +526,24 @@ List<NudgeSpec> planNudges(NudgeContext c) {
     );
   }
 
+  // Morning daylight, quietly.
+  final light = c.daylightAt;
+  if (light != null &&
+      on(NudgeKind.daylight) &&
+      future(light) &&
+      !quiet(light)) {
+    out.add(
+      NudgeSpec(
+        kind: NudgeKind.daylight,
+        id: nudgeId(NudgeKind.daylight, 0),
+        fireAt: light,
+        title: 'Daylight now',
+        body: '10 minutes outside in the next hour sets tonight’s sleepiness on time.',
+        actions: const [NudgeAction('got_it', 'Got it')],
+      ),
+    );
+  }
+
   // Rate a detected workout.
   if (c.rpeWorkout != null && on(NudgeKind.rpe) && !quiet(soon)) {
     out.add(
@@ -700,6 +728,7 @@ const _priority = [
   NudgeKind.weekGoal,
   NudgeKind.lever,
   NudgeKind.brief,
+  NudgeKind.daylight,
   NudgeKind.insight,
   NudgeKind.journal,
   NudgeKind.weekly,

@@ -23,10 +23,7 @@ Future<Map<String, DateTime>> _marks(st.TempoDb db) async {
     final j = jsonDecode(
       await db.setting(Keys.checkups) ?? '{}',
     ) as Map<String, dynamic>;
-    return {
-      for (final e in j.entries)
-        e.key: ?DateTime.tryParse('${e.value}'),
-    };
+    return {for (final e in j.entries) e.key: ?DateTime.tryParse('${e.value}')};
   } on Object {
     return {};
   }

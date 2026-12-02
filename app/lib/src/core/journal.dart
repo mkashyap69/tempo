@@ -50,6 +50,7 @@ const _defaultEnabled = [
   'auto_strength',
   'auto_late_workout',
   'auto_nap',
+  'auto_late_meal',
   'auto_late_bed',
   'auto_high_strain',
 ];
@@ -61,6 +62,14 @@ Future<JournalConfig> loadJournalConfig(st.TempoDb db) async {
     final raw = await db.setting(Keys.journalEntries);
     if (raw != null && raw.isNotEmpty) {
       enabled = (jsonDecode(raw) as List).cast<String>();
+      // 0.19.0: automatic entries added since your list was saved come
+      // on once, like the rest of the automatic ones.
+      if (!enabled.contains('auto_late_meal') &&
+          await db.setting(Keys.journalLateMealAdded) != '1') {
+        enabled = [...enabled, 'auto_late_meal'];
+        await db.putSetting(Keys.journalEntries, jsonEncode(enabled));
+        await db.putSetting(Keys.journalLateMealAdded, '1');
+      }
     }
   } catch (_) {}
   try {
@@ -180,6 +189,10 @@ Future<sc.AutoFacts> autoFactsFor(
   final sleepStart = night?.sleepStart == null
       ? null
       : st.fromTs(night!.sleepStart!);
+  final meal = [
+    for (final r in await db.journalFor(d))
+      if (r.tag == 'last_meal' && r.amount != null) r.amount!,
+  ];
   return sc.AutoFacts(
     steps: hasSteps ? mins.fold<int>(0, (a, m) => a + m.steps) : null,
     stepTarget: p.effectiveStepGoal,
@@ -198,6 +211,9 @@ Future<sc.AutoFacts> autoFactsFor(
     bedMinute: sleepStart == null ? null : sc.minutesAfterNoon(sleepStart),
     usualBedMinute: usual.length < 5 ? null : usual[usual.length ~/ 2],
     strain: score?.strain,
+    lastMeal: meal.isEmpty
+        ? null
+        : d.add(Duration(minutes: meal.first.round())),
   );
 }
 

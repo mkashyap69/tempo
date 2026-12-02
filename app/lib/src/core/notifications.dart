@@ -63,7 +63,7 @@ String nudgePayload(sc.NudgeSpec n) => jsonEncode({
 ({String id, String name, String desc, Importance imp}) channelFor(
   sc.NudgeKind k,
 ) => switch (k) {
-  sc.NudgeKind.brief || sc.NudgeKind.weekly => (
+  sc.NudgeKind.brief || sc.NudgeKind.weekly || sc.NudgeKind.daylight => (
     id: 'coach_brief',
     name: 'Morning brief & weekly',
     desc: 'Today’s plan when you wake, and the weekly look-back.',

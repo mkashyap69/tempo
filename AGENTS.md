@@ -38,6 +38,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.16.0+17 | Balance check and seasons: five kinds of fitness scored 1–10 from your workouts (mobility self-rated) in Health → More; four 12-week seasons, lowest area first, after any race; a season changes the week's lift days, hard sessions and sports; Train shows the season you're in |
 | 0.17.0+18 | Rough-night plan: after a night 90+ minutes under your need, or 2+ hours late and short, Today shows five steps under the call (up at your usual time, read from sleep; daylight early; a lighter day; a 20-minute nap before 15:00; bed at your usual time) and a Nap window notification in the early afternoon |
 | 0.18.0+19 | Check-ups and the focus review: Health → More → Check-ups lists the 12-minute run test, blood test, strength test (every 3 months), weight and waist (monthly) and an optional body scan (yearly) with due dates; the blood date comes from Blood markers, the rest you mark done. At the end of a focus, a review shows the measure and recovery before and now, a verdict, and starts the next candidate or keeps it 30 more days |
+| 0.19.0+20 | Cut-offs tested on you: the check-in shows last caffeine and last meal against their cut-offs (14:00; 3 h before your usual bed) and what your own nights say about late meals, late caffeine, morning daylight and late workouts; a new automatic entry, Meal close to bed, comes from your logged last meal; a quiet Morning daylight notification when you track daylight |
 
 Add a row with every bump.
 

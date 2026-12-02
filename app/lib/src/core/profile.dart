@@ -132,6 +132,8 @@ abstract final class Keys {
   static const seasons = 'seasons_v1';
   // Check-ups marked done, {kind: yyyy-mm-dd} (0.18.0).
   static const checkups = 'checkups_v1';
+  // 0.19.0: 'auto_late_meal' switched on once for saved journal lists.
+  static const journalLateMealAdded = 'journal_late_meal_added';
 
   /// Habits ticked by hand in the sleep plan: JSON {yyyy-mm-dd: [ids]}.
   static const sleepPlanTicks = 'sleep_plan_ticks';

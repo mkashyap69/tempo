@@ -10,7 +10,7 @@ import 'coach_extras.dart' show stepsToday;
 import 'sleep_coach.dart' show loadSleepPlan;
 import 'coach_service.dart';
 import 'everyday.dart' show loadBodySignals;
-import 'journal.dart' show journalCheckedIn;
+import 'journal.dart' show journalCheckedIn, loadJournalConfig;
 import 'longevity_service.dart';
 import 'notifications.dart';
 import 'pause.dart';
@@ -184,6 +184,13 @@ class CoachNotifier {
     await db.putSetting(Keys.notifCats, jsonEncode(m));
   }
 
+  /// 0.19.0: 45 minutes after waking, when you track morning daylight.
+  Future<DateTime?> _daylightAt(TodayData t) async {
+    final config = await loadJournalConfig(db);
+    if (!config.enabled.contains('daylight')) return null;
+    return DateTime(t.day.year, t.day.month, t.day.day, 0, t.wakeMinute + 45);
+  }
+
   Future<List<sc.NudgeSpec>> refresh({DateTime? now}) async {
     final at = now ?? DateTime.now();
     final t = await loadToday(db, at: at);
@@ -289,6 +296,7 @@ class CoachNotifier {
     return sc.NudgeContext(
       model: model,
       napAt: napAtFor(t),
+      daylightAt: await _daylightAt(t),
       seed: day.year * 1000 + day.month * 40 + day.day,
       now: now,
       wake: t.wakeMinute,

@@ -33,7 +33,7 @@ void main() {
       final db = TempoDb(NativeDatabase.memory());
       final c = await loadJournalConfig(db);
       expect(c.asked.map((d) => d.key), sc.defaultJournalKeys);
-      expect(c.automatic.length, 8);
+      expect(c.automatic.length, 9); // + Meal close to bed (0.19.0)
       await db.close();
     });
 

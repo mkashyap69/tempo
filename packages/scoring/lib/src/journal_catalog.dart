@@ -226,6 +226,12 @@ const journalCatalog = <JournalEntryDef>[
   ),
   JournalEntryDef('auto_nap', 'Nap', 'A nap of 20+ min', _a),
   JournalEntryDef(
+    'auto_late_meal',
+    'Meal close to bed',
+    'Last meal within 3 h of sleep',
+    _a,
+  ),
+  JournalEntryDef(
     'auto_late_bed',
     'Late to bed',
     'Bed an hour or more late',
@@ -262,6 +268,7 @@ final class AutoFacts {
     this.bedMinute,
     this.usualBedMinute,
     this.strain,
+    this.lastMeal,
   });
   final int? steps;
   final int stepTarget;
@@ -276,7 +283,16 @@ final class AutoFacts {
   /// past midnight compare correctly (see [minutesAfterNoon]).
   final int? bedMinute, usualBedMinute;
   final double? strain;
+
+  /// When you logged your last meal that day (0.19.0).
+  final DateTime? lastMeal;
 }
+
+/// A meal this close to sleep counts as late (0.19.0).
+const mealCutoffMinutes = 180;
+
+/// Caffeine after this time counts as late (the 'caffeine_late' tag's 2 pm).
+const caffeineCutoffMinute = 14 * 60;
 
 int minutesAfterNoon(DateTime t) => ((t.hour - 12) % 24) * 60 + t.minute;
 
@@ -296,6 +312,9 @@ Map<String, bool> autoEntries(AutoFacts f) => {
   if (f.bedMinute != null && f.usualBedMinute != null)
     'auto_late_bed': f.bedMinute! - f.usualBedMinute! >= 60,
   if (f.strain != null) 'auto_high_strain': f.strain! >= 14,
+  if (f.lastMeal != null && f.sleepStart != null)
+    'auto_late_meal':
+        f.sleepStart!.difference(f.lastMeal!).inMinutes < mealCutoffMinutes,
 };
 
 /// Overnight fast in hours: last meal on one day to first meal the next.

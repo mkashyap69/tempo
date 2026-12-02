@@ -14,6 +14,7 @@ import '../design/type.dart';
 import '../state/providers.dart';
 import 'insight_detail.dart';
 import 'journal_customise.dart';
+import 'cutoffs.dart' show CutoffsCard;
 import 'nav.dart';
 
 /// Check-ins needed before Insights show (the engine shrinks thin
@@ -211,6 +212,8 @@ class _JournalState extends ConsumerState<JournalScreen> {
         ),
         if (j.experiment != null) _ExperimentCard(j.experiment!, j.config),
         if (!_insights) ..._checkin(context, j) else _Insights(j),
+        // 0.19.0: caffeine and meal against their cut-offs, tested on you.
+        if (!_insights) CutoffsCard(amounts: {...j.amounts, ..._amounts}),
       ],
     );
   }
