@@ -168,6 +168,44 @@ h1{font-size:clamp(46px,7.6vw,92px);letter-spacing:-.05em;line-height:.98;max-wi
 .priv li{display:flex;justify-content:space-between;gap:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px 20px;font-size:15px}
 .priv li span:last-child{color:#3CCBC0;font-family:"Geist Mono",monospace;font-size:13px;text-align:right}
 
+/* ---------- two lenses ---------- */
+.ask{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:28px}
+.ask span{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--t2);background:var(--s1)}
+.lenses{display:grid;gap:16px;margin-top:40px;text-align:left}
+@media(min-width:860px){.lenses{grid-template-columns:1fr 1fr}}
+.lens{border-radius:32px;padding:32px;background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.lens .tag{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.lens h3{font-size:28px}
+.lens p{color:var(--t2)}
+.said{border-radius:22px;background:var(--s1);border:1px solid var(--line);padding:18px 20px;display:grid;gap:6px}
+.said small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-family:"Geist Mono",monospace}
+.said b{font-size:30px;letter-spacing:-.03em;font-weight:600;color:var(--c)}
+.said span{font-size:16px}
+.lens .for{display:flex;flex-wrap:wrap;gap:6px}
+.lens .for i{font-style:normal;font-size:13px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.words{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:40px}
+.words span{font-size:clamp(22px,3vw,34px);font-weight:600;letter-spacing:-.03em;padding:8px 22px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+
+/* ---------- 90-day focus ---------- */
+.focus-grid{display:grid;gap:16px;margin-top:56px}
+@media(min-width:900px){.focus-grid{grid-template-columns:repeat(3,1fr)}}
+.fcard{border-radius:32px;padding:30px 30px 0;overflow:hidden;background:var(--bg2);border:1px solid var(--line);height:620px;display:flex;flex-direction:column;text-align:left}
+.fcard .tag{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--t3)}
+.fcard h3{font-size:26px;margin:10px 0 8px}
+.fcard p{color:var(--t2);font-size:15px}
+.fcard .phone{--w:260px;margin:28px auto 0}
+.timeline{display:grid;gap:0;margin:48px auto 0;max-width:900px;text-align:left}
+@media(min-width:760px){.timeline{grid-template-columns:repeat(4,1fr)}}
+.tl{border-top:2px solid var(--line2);padding:18px 16px 0 0}
+.tl.on{border-color:var(--rec)}
+.tl b{display:block;font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.1em;color:var(--t3);text-transform:uppercase}
+.tl span{display:block;font-weight:600;margin-top:6px}
+.tl small{display:block;color:var(--t2);font-size:14px;margin-top:2px}
+
+/* ---------- privacy with the ledger ---------- */
+.priv .phone{--w:clamp(230px,24vw,290px);justify-self:center}
+.priv .ledger{list-style:none;display:grid;gap:10px;margin-top:28px}
+
 /* ---------- pricing ---------- */
 .prices{display:grid;gap:16px;margin:56px auto 0;max-width:900px}
 @media(min-width:760px){.prices{grid-template-columns:1fr 1fr}}
@@ -225,7 +263,7 @@ footer a:hover{color:var(--t1)}
 
 <nav aria-label="Main">
   <a class="lockup" href="#top" aria-label="Tempo home"><svg><use href="#mark"/></svg>tempo</a>
-  <div class="links"><a href="#scores">Scores</a><a href="#coach">Coach</a><a href="#privacy">Privacy</a><a href="#pricing">Pricing</a></div>
+  <div class="links"><a href="#call">The call</a><a href="#coach">Coach</a><a href="#focus">Focus</a><a href="#privacy">Privacy</a><a href="#pricing">Pricing</a></div>
   <a class="btn btn-dark btn-sm" href="#join">Join the beta</a>
 </nav>
 
@@ -233,22 +271,19 @@ footer a:hover{color:var(--t1)}
   <div class="wrap">
     <span class="eyebrow"><span class="dot"></span>Beta opening soon on iPhone and Android</span>
     <h1>Know how hard to go today.</h1>
-    <p class="sub">Tempo turns the data your watch already collects into one clear call each morning, and a training plan that changes when your body does.</p>
+    <p class="sub">Every morning, one word: Push, Build, Steady, Ease or Rest. Tempo works it out from the data your watch already collects, shows you why, and shapes your plan around it.</p>
     <div class="ctas">
       <a class="btn btn-dark" href="#join">Join the beta</a>
-      <a class="btn btn-ghost" href="#scores">See the app</a>
+      <a class="btn btn-ghost" href="#call">See the app</a>
     </div>
-    <p class="fine">Free to use. Works with Apple Health and Health Connect.</p>
+    <p class="fine">Free to use. No account needed. Works with Apple Health and Health Connect.</p>
 
-    <div class="fan" aria-label="Tempo app screens: Sleep, Today and Recovery">
-      <div class="chip c1"><small>Recovery</small><b style="color:var(--rec)">67%</b> · resting HR helped</div>
-      <div class="chip c2"><small>Sleep needed tonight</small><b>8h 36m</b> · in by 23:05</div>
-      <div class="phone p0" data-par="-0.06"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
-        <picture><source srcset="img/sleep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/sleep-light.webp" alt="Tempo's Sleep screen: a 98 sleep score with stages through the night" loading="eager"></picture></div></div>
-      <div class="phone p1" data-par="-0.12"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
-        <picture><source srcset="img/today-evening-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/today-evening-light.webp" alt="Tempo's Today screen: recovery, strain and sleep rings with today's call" loading="eager"></picture></div></div>
-      <div class="phone p2" data-par="-0.06"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
-        <picture><source srcset="img/recovery-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/recovery-light.webp" alt="Tempo's Recovery screen: 67 percent with what drove it" loading="eager"></picture></div></div>
+    <div class="fan" aria-label="Tempo app screens: Sleep, Today and Train">
+      <div class="chip c1"><small>Today's call</small><b style="color:var(--rec)">Build</b> · a solid session fits</div>
+      <div class="chip c2"><small>Sleep needed tonight</small><b>8h 25m</b></div>
+      <div class="phone p0" data-par="-0.06"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/sleep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/sleep-light.webp" alt="Tempo's Sleep screen: a 96 sleep score with stages through the night" loading="eager"></picture></div></div>
+      <div class="phone p1" data-par="-0.12"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/today-evening-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/today-evening-light.webp" alt="Tempo's Today screen: the recovery, strain and sleep rings above today's call, Build, and the two signals behind it" loading="eager"></picture></div></div>
+      <div class="phone p2" data-par="-0.06"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/train-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/train-light.webp" alt="Tempo's Train screen: today's easy ride with how and why, Start, and Move or skip" loading="eager"></picture></div></div>
     </div>
   </div>
 </header>
@@ -258,34 +293,60 @@ footer a:hover{color:var(--t1)}
     <span>Reads from</span>
     <span><b>Apple Health</b> on iPhone</span>
     <span><b>Health Connect</b> on Android</span>
-    <span>Any watch or ring that writes heart rate and sleep there</span>
+    <span>Any watch or ring that writes heart rate and sleep there, synced in the background every hour</span>
   </div>
 </div>
 
 <main>
-  <section id="scores">
+  <section id="call">
     <div class="wrap center">
-      <h2 class="reveal">Start the day knowing.</h2>
-      <p class="sub reveal">Three scores, measured against your own normal, with the reasons one tap away.</p>
+      <h2 class="reveal">One word to start the day.</h2>
+      <p class="sub reveal">The rings show recovery, strain and sleep. Under them is the call: what to do today, the two signals that decided it, and a Why? that shows what would have changed it.</p>
+      <div class="words reveal" aria-label="The five calls">
+        <span style="--c:var(--rec)">Push</span><span style="--c:var(--rec)">Build</span><span style="--c:var(--sleep)">Steady</span><span style="--c:var(--mid)">Ease</span><span style="--c:var(--low)">Rest</span>
+      </div>
       <div class="scores">
         <article class="score reveal" style="--tint:var(--tint-rec);--c:var(--rec)">
           <h3><span>Recovery</span></h3>
-          <p>Are you ready to push, or is today for easy miles? HRV, resting heart rate and sleep against your 30-day baseline.</p>
-          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div>
-            <picture><source srcset="img/recovery-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/recovery-light.webp" alt="Recovery screen" loading="lazy"></picture></div></div>
+          <p>HRV, resting heart rate and sleep against your 30-day baseline, with each one's share in points.</p>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/recovery-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/recovery-light.webp" alt="Recovery screen: 73 percent, Primed, and what drove it" loading="lazy"></picture></div></div>
         </article>
         <article class="score reveal" style="--tint:var(--tint-sleep);--c:var(--sleep)">
           <h3><span>Sleep</span></h3>
           <p>How much you need tonight, how you slept, and the bedtime that sets up tomorrow.</p>
-          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div>
-            <picture><source srcset="img/sleep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/sleep-light.webp" alt="Sleep screen" loading="lazy"></picture></div></div>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/sleep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/sleep-light.webp" alt="Sleep screen: 96 sleep score with stages" loading="lazy"></picture></div></div>
         </article>
         <article class="score reveal" style="--tint:var(--tint-strain);--c:var(--strain)">
-          <h3><span>Strain</span></h3>
-          <p>A target set from this morning's recovery, filling live as you move through the day.</p>
-          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div>
-            <picture><source srcset="img/strain-evening-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/strain-evening-light.webp" alt="Strain screen" loading="lazy"></picture></div></div>
+          <h3><span>Your normal</span></h3>
+          <p>Every body signal on a strip of your own range, not a population chart. Tap one to see what it means.</p>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/health-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/health-light.webp" alt="Health screen: the body check, five signals against your normal" loading="lazy"></picture></div></div>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap center">
+      <h2 class="reveal">Feeling better or chasing a finish line?</h2>
+      <p class="sub reveal">Tempo asks once, when you start. Same engine, same rings; the words change to fit why you're here.</p>
+      <div class="ask reveal" aria-label="What brings you to Tempo?">
+        <span>Feel better</span><span>Move more</span><span>Understand my numbers</span><span>Train for an event</span><span>Get stronger</span>
+      </div>
+      <div class="lenses">
+        <div class="lens reveal" style="--c:var(--rec)">
+          <span class="tag">Everyday</span>
+          <h3>Plain words, small steps.</h3>
+          <p>For energy, sleep and understanding your numbers. No zones, no jargon, unless you ask.</p>
+          <div class="said"><small>Today's call</small><b>Build</b><span>Well rested. A brisk 40-minute walk fits today.</span></div>
+          <div class="for"><i>Feel better</i><i>Move more</i><i>Understand my numbers</i></div>
+        </div>
+        <div class="lens reveal" style="--c:var(--strain)">
+          <span class="tag">Athlete</span>
+          <h3>The numbers, the paces, the plan.</h3>
+          <p>For a race or a stronger lift. Strain targets, paces from your race time, and a predicted finish.</p>
+          <div class="said"><small>Today's call</small><b>Build</b><span>HRV and sleep helped. 6.8 strain to go, easy ride at zone 2.</span></div>
+          <div class="for"><i>Train for an event</i><i>Get stronger</i></div>
+        </div>
       </div>
     </div>
   </section>
@@ -293,73 +354,96 @@ footer a:hover{color:var(--t1)}
   <section class="coach" id="coach">
     <div class="wrap">
       <span class="kick">Tempo Coach</span>
-      <h2>A plan that listens to your body.</h2>
-      <p class="sub">Pick a goal. Tempo builds the week, then reshapes it every morning around how you actually recovered.</p>
+      <h2>A coach that asks before it changes your plan.</h2>
+      <p class="sub">Your week adapts to how you recover. You see every change, approve it, and can undo it.</p>
       <div class="coach-grid">
         <div class="steps">
           <div class="step" data-i="0">
             <span class="n">01</span>
-            <h3>Check in, then see your call.</h3>
-            <p>A five-second check-in before the numbers. Tempo compares how you feel with what your body says, and learns from the difference.</p>
-            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div><img src="img/today-dark.webp" alt="Morning check-in on Today" loading="lazy"></div></div></div>
+            <h3>Feel first, then the numbers.</h3>
+            <p>A five-second check-in before you see your scores. Tempo compares how you feel with what your body says and learns from the gap.</p>
+            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><img src="img/today-dark.webp" alt="Morning check-in on Today" loading="lazy"></div></div></div>
           </div>
           <div class="step" data-i="1">
             <span class="n">02</span>
-            <h3>Your week, adjusted daily.</h3>
-            <p>Key sessions, easy days and rest, with paces and zones for each. Short night? Move or skip a session and the week rebalances.</p>
-            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div><img src="img/plan-dark.webp" alt="Plan screen with this week's sessions" loading="lazy"></div></div></div>
+            <h3>Tell it how today looks.</h3>
+            <p>Short on time, feeling flat or up for more. The coach shows the new session next to the old one, and nothing changes until you say Use this.</p>
+            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><img src="img/today-evening-dark.webp" alt="Today's call with quick replies" loading="lazy"></div></div></div>
           </div>
           <div class="step" data-i="2">
             <span class="n">03</span>
-            <h3>See it add up.</h3>
-            <p>Planned against done, cardio load, and trends over weeks and months. Progress you can actually see.</p>
-            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div><img src="img/progress-dark.webp" alt="Progress screen" loading="lazy"></div></div></div>
+            <h3>Every session, with how and why.</h3>
+            <p>Paces and zones, why it's today's session, and Start or Move or skip. After you rate it, the coach says what it will do next.</p>
+            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><img src="img/train-dark.webp" alt="Train with today's session" loading="lazy"></div></div></div>
           </div>
           <div class="step" data-i="3">
             <span class="n">04</span>
-            <h3>A week in review, every Monday.</h3>
-            <p>What went well, what held you back, and the one thing to change. Three lines, not a report.</p>
-            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span></div><img src="img/week-dark.webp" alt="Week in review" loading="lazy"></div></div></div>
+            <h3>Changes you can see and undo.</h3>
+            <p>After a short night the coach suggests an easier day and when the hard one moves to. Accept it or keep your plan. Every change is logged before and after, with Undo. On Fridays, plan next week together: tap your busy days and the long one.</p>
+            <div class="m"><div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><img src="img/train-dark.webp" alt="Train with this week's plan" loading="lazy"></div></div></div>
           </div>
         </div>
         <div class="sticky" aria-hidden="true">
           <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
             <div class="stack">
               <img class="on" src="img/today-dark.webp" alt="" loading="lazy">
-              <img src="img/plan-dark.webp" alt="" loading="lazy">
-              <img src="img/progress-dark.webp" alt="" loading="lazy">
-              <img src="img/week-dark.webp" alt="" loading="lazy">
+              <img src="img/today-evening-dark.webp" alt="" loading="lazy">
+              <img src="img/train-dark.webp" alt="" loading="lazy">
+              <img src="img/train-dark.webp" alt="" loading="lazy">
             </div></div></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section>
+  <section id="focus">
+    <div class="wrap center">
+      <h2 class="reveal">One thing, for 90 days.</h2>
+      <p class="sub reveal">Fixing everything at once fixes nothing. Tempo finds what's holding you back most, builds 90 days around it, then checks whether it worked.</p>
+      <div class="focus-grid">
+        <article class="fcard reveal">
+          <span class="tag">Your focus</span>
+          <h3>The biggest gap, first.</h3>
+          <p>Short sleep, irregular bedtimes, no strength work, too few active minutes or a blood marker out of range, ranked by how clearly your data shows it.</p>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/focus-pick-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/focus-pick-light.webp" alt="Your focus: One thing first, sleep longer ranked biggest" loading="lazy"></picture></div></div>
+        </article>
+        <article class="fcard reveal">
+          <span class="tag">Balance check</span>
+          <h3>Where you stand.</h3>
+          <p>Aerobic endurance, speed, muscular endurance, strength and mobility, each scored 1 to 10 from your last six weeks.</p>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/balance-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/balance-light.webp" alt="Balance check: five kinds of fitness scored out of 10" loading="lazy"></picture></div></div>
+        </article>
+        <article class="fcard reveal">
+          <span class="tag">Seasons</span>
+          <h3>A year in four seasons.</h3>
+          <p>Twelve weeks on your weakest area, then the next, while the rest keeps ticking over. Your plan follows the season.</p>
+          <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/seasons-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/seasons-light.webp" alt="Seasons: four 12-week blocks, lowest area first" loading="lazy"></picture></div></div>
+        </article>
+      </div>
+      <div class="timeline reveal" aria-label="How a focus runs">
+        <div class="tl on"><b>Day 1</b><span>Pick one thing</span><small>The coach changes your plan and nudges for it</small></div>
+        <div class="tl"><b>Every day</b><span>Track it</span><small>Your measure against its target</small></div>
+        <div class="tl"><b>Check-ups</b><span>Retest</span><small>Run test, blood, strength, weight and waist, when due</small></div>
+        <div class="tl"><b>Day 90</b><span>Review</span><small>Worked, partly, or not yet; 30 more days or the next focus</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
     <div class="wrap">
       <h2 class="reveal">And there's more.</h2>
-      <p class="sub reveal">Everything else Tempo reads from your day.</p>
+      <p class="sub reveal">The rest of what Tempo does with your data.</p>
       <div class="more">
         <div class="feat" role="tablist" aria-label="More features">
-          <button role="tab" aria-selected="true" data-img="stress" data-c="var(--mid)" style="--c:var(--mid)">
-            <span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 11h3l2-5 3 9 2-6 2 2h4"/></svg></span>
-            <span><b>Stress</b><small>Through the day, from your daytime heart rate, with the calm stretches marked too.</small></span><span class="ar">›</span></button>
-          <button role="tab" aria-selected="false" data-img="longevity" data-c="var(--rec)" style="--c:var(--rec)">
-            <span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg></span>
-            <span><b>Tempo Age</b><small>Fitness, sleep, body and blood markers put together as one age, and the levers that move it.</small></span><span class="ar">›</span></button>
-          <button role="tab" aria-selected="false" data-img="journal" data-c="var(--sleep)" style="--c:var(--sleep)">
-            <span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h10M5 10h10M5 16h6"/></svg></span>
-            <span><b>Journal</b><small>Log alcohol, late meals or travel in a tap. See what each one does to your recovery.</small></span><span class="ar">›</span></button>
-          <button role="tab" aria-selected="false" data-img="progress" data-c="var(--strain)" style="--c:var(--strain)">
-            <span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 16V9M8 16V5M13 16v-5M18 16V7"/></svg></span>
-            <span><b>Trends</b><small>Recovery and strain over weeks and months, set against your normal range.</small></span><span class="ar">›</span></button>
-          <button role="tab" aria-selected="false" data-img="week" data-c="var(--rec)" style="--c:var(--rec)">
-            <span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M3 8h14M7 2v4M13 2v4"/></svg></span>
-            <span><b>Week in review</b><small>Your week in three lines, and the session plan against what you did.</small></span><span class="ar">›</span></button>
+          <button role="tab" aria-selected="true" data-img="metric" data-c="var(--rec)" style="--c:var(--rec)"><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 11h3l2-5 3 9 2-6 2 2h4"/></svg></span><span><b>Any number, explained</b><small>What it is, your normal, why it moved, what to do, and when it's worth a doctor's view.</small></span><span class="ar">›</span></button>
+          <button role="tab" aria-selected="false" data-img="sleep" data-c="var(--sleep)" style="--c:var(--sleep)"><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 12A7 7 0 018 4a7 7 0 108 8z"/></svg></span><span><b>Rough-night plan</b><small>After a bad night: up at your usual time, daylight early, a short nap, a lighter day, and bed on time rather than hours early.</small></span><span class="ar">›</span></button>
+          <button role="tab" aria-selected="false" data-img="checkups" data-c="var(--mid)" style="--c:var(--mid)"><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M3 8h14M7 2v4M13 2v4"/></svg></span><span><b>Check-ups</b><small>The slow numbers your watch can't see: a run test, blood, a strength test, weight and waist, with reminders when they're due.</small></span><span class="ar">›</span></button>
+          <button role="tab" aria-selected="false" data-img="recovery" data-c="var(--strain)" style="--c:var(--strain)"><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 17s-6-3.6-6-8a3.5 3.5 0 016-2.4A3.5 3.5 0 0116 9c0 4.4-6 8-6 8z"/></svg></span><span><b>Cut-offs tested on you</b><small>Log your last coffee and last meal. Tempo checks whether 14:00 and three hours before bed actually change your recovery.</small></span><span class="ar">›</span></button>
+          <button role="tab" aria-selected="false" data-img="health" data-c="var(--rec)" style="--c:var(--rec)"><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg></span><span><b>Tempo Age and blood markers</b><small>Fitness, sleep, body and blood put together as one age, with how sure Tempo is.</small></span><span class="ar">›</span></button>
         </div>
         <div class="showcase reveal" id="showcase">
           <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
-            <picture><source id="showDark" srcset="img/stress-dark.webp" media="(prefers-color-scheme: dark)"><img id="showImg" src="img/stress-light.webp" alt="Stress screen" loading="lazy"></picture></div></div>
+            <picture><source id="showDark" srcset="img/metric-dark.webp" media="(prefers-color-scheme: dark)"><img id="showImg" src="img/metric-light.webp" alt="Any number, explained screen" loading="lazy"></picture></div></div>
         </div>
       </div>
     </div>
@@ -370,15 +454,17 @@ footer a:hover{color:var(--t1)}
       <div class="priv reveal">
         <svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
         <div>
-          <h2>Built for privacy.<br>Not just promised.</h2>
-          <p class="sub">Your health data is encrypted on your phone before it's backed up. Only you hold the key. We can't read it, and we never sell it.</p>
+          <h2>Your health data stays on your phone.</h2>
+          <p class="sub">No account to make. Scores are worked out on the phone, and Tempo never sends your health data anywhere. If you want proof, You → Privacy lists every network call the app makes.</p>
+          <ul class="ledger">
+            <li><span>Account</span><span>none needed</span></li>
+            <li><span>Scores worked out</span><span>on your phone</span></li>
+            <li><span>Apple Health · Health Connect</span><span>read only</span></li>
+            <li><span>Every network call</span><span>listed and counted</span></li>
+            <li><span>Backups</span><span>a file, in a folder you pick</span></li>
+          </ul>
         </div>
-        <ul>
-          <li><span>Scores worked out</span><span>on your phone</span></li>
-          <li><span>Backups</span><span>end-to-end encrypted</span></li>
-          <li><span>Apple Health · Health Connect</span><span>read only</span></li>
-          <li><span>Export or delete</span><span>any time</span></li>
-        </ul>
+        <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><img src="img/privacy-dark.webp" alt="Privacy screen: where your data lives and every network call in the last 7 days" loading="lazy"></div></div>
       </div>
     </div>
   </section>
@@ -393,11 +479,11 @@ footer a:hover{color:var(--t1)}
           <div class="amt">$0</div>
           <p class="note">For good</p>
           <ul>
-            <li>Recovery, strain and sleep, with the reasons behind each</li>
+            <li>Recovery, strain, sleep and today's call</li>
+            <li>Body check against your normal, and every number explained</li>
             <li>Day timeline, workouts and stress</li>
             <li>30 days of trends</li>
-            <li>Journal and the morning check-in</li>
-            <li>Weekly report and full data export</li>
+            <li>Journal, the morning check-in and full data export</li>
           </ul>
           <a class="btn btn-dark" href="#join">Join the beta</a>
         </div>
@@ -407,7 +493,8 @@ footer a:hover{color:var(--t1)}
           <p class="note">7-day free trial · or $5.99 a month · $99.99 lifetime</p>
           <ul>
             <li>Everything in Free</li>
-            <li>Tempo Coach: adaptive plan, goals and progression</li>
+            <li>Tempo Coach: an adaptive plan that asks first, with Undo</li>
+            <li>Goals, paces and a predicted finish</li>
             <li>Full trend history and cardio load</li>
             <li>Tempo Age, with your blood work</li>
             <li>Strength progression and journal impact</li>
@@ -419,9 +506,11 @@ footer a:hover{color:var(--t1)}
 
       <div class="faq">
         <details><summary>Do I need a specific wearable?</summary><p>No. Tempo reads Apple Health on iPhone or Health Connect on Android. Any watch or ring that writes heart rate and sleep there works. Heart-rate variability and sleep stages make the scores sharper.</p></details>
+        <details><summary>Do I need an account?</summary><p>No. Tempo works without one, and your health data stays on your phone.</p></details>
         <details><summary>How long until the scores are accurate?</summary><p>You get numbers from the first day, but Tempo needs about 14 nights to learn your normal. Until then it marks the scores as calibrating.</p></details>
+        <details><summary>I'm not training for anything. Is Tempo for me?</summary><p>Yes. Pick feel better, move more or understand my numbers when you start, and Tempo talks in plain words: how rested you are, a walk that fits today, and when to be in bed.</p></details>
         <details><summary>What happens to my data if I stop paying?</summary><p>You keep the free tier and all of your history. Pro features lock; your data never does.</p></details>
-        <details><summary>Is Tempo a medical device?</summary><p>No. Tempo is for training and general wellbeing. It doesn't diagnose or treat anything.</p></details>
+        <details><summary>Is Tempo a medical device?</summary><p>No. Tempo is for training and general wellbeing. It doesn't diagnose or treat anything; when a number is worth a doctor's view, it says so.</p></details>
       </div>
     </div>
   </section>
@@ -431,12 +520,11 @@ footer a:hover{color:var(--t1)}
       <h2 class="reveal">Ready when your body is.</h2>
       <p class="sub reveal">Join the beta on iPhone or Android. Pro is free while it runs.</p>
       <form class="join" onsubmit="event.preventDefault();this.style.display='none';document.querySelector('.thanks').style.display='block'">
-        <input type="email" required placeholder="you@example.com" aria-label="Email address">
+        <input id="email" type="email" required placeholder="you@example.com" aria-label="Email address">
         <button class="btn btn-dark" type="submit">Join the beta</button>
       </form>
       <p class="thanks">Thanks! We'll email you when your invite is ready.</p>
-      <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div>
-        <picture><source srcset="img/today-evening-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/today-evening-light.webp" alt="Tempo's Today screen" loading="lazy"></picture></div></div>
+      <div class="phone"><div class="screen"><div class="island"></div><div class="status"><span>9:41</span><i><b style="height:5px"></b><b style="height:7px"></b><b style="height:9px"></b></i></div><picture><source srcset="img/today-evening-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/today-evening-light.webp" alt="Tempo's Today screen" loading="lazy"></picture></div></div>
     </div>
   </section>
 </main>
@@ -444,7 +532,7 @@ footer a:hover{color:var(--t1)}
 <footer>
   <div class="wrap">
     <div><a class="lockup" href="#top" style="color:var(--t1)"><svg><use href="#mark"/></svg>tempo</a><p style="margin-top:10px;max-width:22em">Not a medical device. Apple Health is a trademark of Apple Inc. Health Connect is a trademark of Google LLC.</p></div>
-    <div><h4>Product</h4><a href="#scores">Scores</a><a href="#coach">Coach</a><a href="#pricing">Pricing</a></div>
+    <div><h4>Product</h4><a href="#call">The call</a><a href="#coach">Coach</a><a href="#focus">90-day focus</a><a href="#pricing">Pricing</a></div>
     <div><h4>Trust</h4><a href="#privacy">Privacy</a><a href="#pricing">Data export</a></div>
     <div><h4>Beta</h4><a href="#join">Join the beta</a><a href="alt/index.html">Design directions</a></div>
   </div>
