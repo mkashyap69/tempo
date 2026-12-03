@@ -23,7 +23,13 @@ void main() {
     expect(find.byType(TodayRings), findsOneWidget);
     expect(shown(), isFalse);
 
-    await t.drag(find.byType(TodayRings), const Offset(0, -900));
+    // Scroll the page (not a drag that starts on the rings, which other
+    // gestures can share) until the rings are out of view.
+    await t.dragUntilVisible(
+      find.byType(MiniRingsBar),
+      find.byType(Scrollable).first,
+      const Offset(0, -300),
+    );
     await settle(t, frames: 30);
     expect(shown(), isTrue);
 

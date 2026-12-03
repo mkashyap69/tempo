@@ -500,7 +500,11 @@ void main() {
   testWidgets('Train has the switcher; the session lists other options', (
     t,
   ) async {
-    final db = (await t.runAsync(() => healthDb()))!;
+    final db = (await t.runAsync(() async {
+      final db = await healthDb();
+      await planToday(db);
+      return db;
+    }))!;
     await render(t, db, const CoachScreen(standalone: true), h: 5000);
     expect(find.byKey(const ValueKey('train-switcher')), findsOneWidget);
     for (final l in ['This week', 'Goal', 'Fitness', 'History']) {

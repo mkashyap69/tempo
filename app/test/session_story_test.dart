@@ -118,7 +118,11 @@ void main() {
   });
 
   testWidgets('the session page says what to do if it feels wrong', (t) async {
-    final db = (await t.runAsync(() => seededDb(days: 30)))!;
+    final db = (await t.runAsync(() async {
+      final db = await seededDb(days: 30);
+      await planToday(db);
+      return db;
+    }))!;
     t.view.physicalSize = const Size(390, 4000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);

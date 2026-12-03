@@ -146,7 +146,10 @@ void main() {
     );
     await settle(t);
     expect(find.byKey(const ValueKey('focus-card')), findsOneWidget);
-    expect(find.textContaining(RegExp('day 1 of 90', caseSensitive: false)), findsOneWidget);
+    expect(
+      find.textContaining(RegExp('day 1 of 90', caseSensitive: false)),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('focus-strip')), findsOneWidget);
 
     await t.pumpWidget(harness(db, const FocusDetailScreen()));

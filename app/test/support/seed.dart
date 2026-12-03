@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
+import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart';
 import 'package:tempo/src/core/band_link.dart' show deviceIdKey, deviceNameKey;
 import 'package:tempo/src/core/coach_service.dart';
@@ -36,7 +37,10 @@ Future<TempoDb> seededDb({
 }) async {
   final db = TempoDb(NativeDatabase.memory());
   final r = Random(7);
-  final end = now ?? DateTime.now();
+  // At least 09:30 today: widget tests run Today at 09:00 (harness
+  // testHour), and before ~07:00 real time last night isn't over yet, so a
+  // short "night" made the day a rest day on early-morning runs.
+  final end = now ?? _seedEnd(DateTime.now());
   final today = dayOf(end);
   final minutes = <MinuteSamplesCompanion>[];
   final stress = <StressSamplesCompanion>[];
@@ -211,4 +215,14 @@ Future<TempoDb> emptyPaired() async {
   await db.putSetting(Keys.lastSync, now.toIso8601String());
   await ScoreService(db).recomputeFrom(dayOf(now));
   return db;
+}
+
+/// Today's plan as [key]. Tests that open today's session use it so they
+/// don't depend on which weekday is the seeded profile's rest day.
+Future<void> planToday(TempoDb db, [String key = 'easy_run']) =>
+    CoachService(db).swapToday(sc.sessionTemplate(key), 'test');
+
+DateTime _seedEnd(DateTime real) {
+  final floor = DateTime(real.year, real.month, real.day, 9, 30);
+  return real.isBefore(floor) ? floor : real;
 }

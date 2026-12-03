@@ -557,11 +557,17 @@ void main() {
     testWidgets('Today in the day: what else today asks for', (t) async {
       testHour = 14;
       addTearDown(() => testHour = 9);
-      final db = (await t.runAsync(() => seededDb(days: 30)))!;
+      final db = (await t.runAsync(() async {
+        final db = await seededDb(days: 30);
+        // Not the seeded rest day, and nothing seeded matches it.
+        await planToday(db, 'strength_full');
+        return db;
+      }))!;
       await render(t, db, const TodayScreen(), h: 3600);
-      // 31 Oct layout: rings lead, no "Also today", bedtime in one line.
+      // v3 (0.4.0): rings lead, then the call; no "Also today" (the
+      // one-line bedtime went with 0.4.0).
       expect(find.text('ALSO TODAY'), findsNothing);
-      expect(find.textContaining('Tonight · need'), findsOneWidget);
+      expect(find.byKey(const ValueKey('call-word')), findsOneWidget);
       final ringsY = t.getTopLeft(find.text('RECOVERY')).dy;
       expect(ringsY, lessThan(t.getTopLeft(find.text('TODAY’S PLAN')).dy));
       // D2: why and move-or-skip sit under Start; More unfolds the rest.
@@ -691,10 +697,16 @@ void main() {
       await teardown(t, db);
     });
 
-    testWidgets('Today: the goal line opens Plan at the goal', (t) async {
+    testWidgets('the goal line opens Plan at the goal', (t) async {
       addTearDown(() => coachTab.value = CoachTab.week);
       final db = (await t.runAsync(() => seededDb(days: 30)))!;
-      await render(t, db, const TodayScreen(), h: 2600);
+      // v3 (0.4.0) took the line off Today; the widget itself still works.
+      await render(
+        t,
+        db,
+        const Scaffold(body: Center(child: TodayGoalLine())),
+        h: 2600,
+      );
       final line = find.text('Training for something? Set a goal');
       expect(line, findsOneWidget);
       await t.tap(line);
@@ -809,7 +821,12 @@ void main() {
 
   group('Today states', () {
     testWidgets('morning: check-in, the call, rings and the plan', (t) async {
-      final db = (await t.runAsync(() => seededDb(days: 30)))!;
+      final db = (await t.runAsync(() async {
+        final db = await seededDb(days: 30);
+        // Still to do: the seeded 08:05 walk would complete some plans.
+        await planToday(db, 'strength_full');
+        return db;
+      }))!;
       await render(t, db, const TodayScreen(), h: 2600);
       expect(find.text('MORNING CHECK-IN'), findsOneWidget);
       expect(find.text('RECOVERY'), findsOneWidget);
@@ -817,7 +834,10 @@ void main() {
       expect(find.text('SLEEP'), findsOneWidget);
       // Charts moved to Health; Today leads with the decision.
       expect(find.text('Time in zones'), findsNothing);
-      expect(find.textContaining('Tonight: bed by'), findsOneWidget);
+      // v3 (0.4.0): the call under the rings; tonight's bedtime moved to
+      // the evening's Tonight card.
+      expect(find.text('TODAY’S CALL'), findsOneWidget);
+      expect(find.byKey(const ValueKey('call-word')), findsOneWidget);
       await teardown(t, db);
     });
 

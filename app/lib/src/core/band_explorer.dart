@@ -204,7 +204,7 @@ class BandExplorer {
       '${chars.values.whereType<List<int>>().length} of ${chars.length} read',
     );
 
-    final from = since ?? DateTime.now().subtract(const Duration(days: 30));
+    final from = since ?? now().subtract(const Duration(days: 30));
     final probes = <ProbeResult>[];
     final silent = <int>[];
     for (final (i, code) in codes.indexed) {

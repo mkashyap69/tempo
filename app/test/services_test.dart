@@ -873,12 +873,14 @@ void main() {
   });
 
   test('quick tags write the journal and undo restores it', () async {
-    final day = DateTime(2026, 10, 31);
+    // Yesterday: tags older than 14 days are pruned (a fixed date here
+    // stopped working two weeks after it was written).
+    final day = dayOf(DateTime.now()).subtract(const Duration(days: 1));
     await db.setJournal(day, 'last_caffeine', true, amount: 540);
     final undo = await addQuickTag(
       db,
       sc.QuickTag.coffee,
-      DateTime(2026, 10, 31, 16, 30),
+      day.add(const Duration(hours: 16, minutes: 30)),
       bedtime: 23 * 60,
     );
     var j = {for (final e in await db.journalFor(day)) e.tag: e};

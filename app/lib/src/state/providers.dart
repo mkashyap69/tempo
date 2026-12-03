@@ -61,7 +61,9 @@ final profileProvider = FutureProvider<Profile>((ref) async {
 
 final todayProvider = FutureProvider<TodayData>((ref) async {
   ref.watch(dbTickProvider);
-  return loadToday(ref.watch(dbProvider));
+  // appNow is DateTime.now in the app; tests pin it, so Today's data and
+  // Today's layout read the same clock.
+  return loadToday(ref.watch(dbProvider), at: appNow());
 });
 
 /// Re-query helper for screen models: `ref.watch(dbTickProvider)` first.
