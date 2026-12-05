@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scoring/scoring.dart' as sc;
 
 import '../core/coach_notifier.dart';
+import '../core/format.dart' show clock12;
 import '../core/home_widgets.dart' show rescheduleNotifications;
 import '../core/notifications.dart';
 import '../core/profile.dart';
@@ -58,18 +59,19 @@ final _stateProvider = FutureProvider<_State>((ref) async {
   );
 });
 
-/// Quiet-hours choices: (setting, label). Empty = bedtime to wake.
+/// Quiet-hours choices: (setting, label); labels other than the first come
+/// from [quietLabel]. Empty setting = bedtime to wake.
 const quietChoices = [
   ('', 'Bedtime to wake (follows your plan)'),
-  ('21:00-07:00', '21:00 – 07:00'),
-  ('22:00-07:00', '22:00 – 07:00'),
-  ('22:30-06:30', '22:30 – 06:30'),
-  ('23:00-07:00', '23:00 – 07:00'),
-  ('23:00-08:00', '23:00 – 08:00'),
+  ('21:00-07:00', ''),
+  ('22:00-07:00', ''),
+  ('22:30-06:30', ''),
+  ('23:00-07:00', ''),
+  ('23:00-08:00', ''),
 ];
 
 String quietLabel((int, int)? q) =>
-    q == null ? 'Bedtime to wake' : '${fmtHm(q.$1)} – ${fmtHm(q.$2)}';
+    q == null ? 'Bedtime to wake' : '${clock12(q.$1)} – ${clock12(q.$2)}';
 
 Map<sc.NudgeKind, (int, int)> _paused(String? raw) {
   try {
@@ -153,7 +155,7 @@ class CoachSettingsScreen extends ConsumerWidget {
       context,
       title: title,
       options: [for (var m = 5 * 60; m <= 21 * 60; m += 30) m],
-      label: fmtHm,
+      label: clock12,
       selected: current,
     );
 
@@ -185,7 +187,9 @@ class CoachSettingsScreen extends ConsumerWidget {
                     context,
                     title: 'Quiet hours',
                     options: [for (final q in quietChoices) q.$1],
-                    label: (o) => quietChoices.firstWhere((q) => q.$1 == o).$2,
+                    label: (o) => o.isEmpty
+                        ? quietChoices.first.$2
+                        : quietLabel(parseQuietHours(o)),
                     selected: cur,
                   );
                   if (v == null) return;
@@ -232,7 +236,7 @@ class CoachSettingsScreen extends ConsumerWidget {
               ),
               ListRow(
                 'Morning slot',
-                value: fmtHm(st.am),
+                value: clock12(st.am),
                 onTap: () async {
                   final v = await pickTime('Morning slot', st.am);
                   if (v == null) return;
@@ -242,7 +246,7 @@ class CoachSettingsScreen extends ConsumerWidget {
               ),
               ListRow(
                 'Evening slot',
-                value: fmtHm(st.pm),
+                value: clock12(st.pm),
                 onTap: () async {
                   final v = await pickTime('Evening slot', st.pm);
                   if (v == null) return;
@@ -405,7 +409,7 @@ class _Preview extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    at == null ? '' : fmtHm(at),
+                    at == null ? '' : clock12(at),
                     style: TempoType.caption.c(c.text3),
                   ),
                 ],

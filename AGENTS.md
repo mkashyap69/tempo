@@ -41,6 +41,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.19.0+20 | Cut-offs tested on you: the check-in shows last caffeine and last meal against their cut-offs (14:00; 3 h before your usual bed) and what your own nights say about late meals, late caffeine, morning daylight and late workouts; a new automatic entry, Meal close to bed, comes from your logged last meal; a quiet Morning daylight notification when you track daylight |
 | 0.19.1+21 | Tests no longer depend on the day or the hour: Today's data reads the same clock as Today's layout (tests pin it), the band explorer's 30-day window uses its own clock, and eight tests that failed on some days were fixed (rest-day Wednesdays, early-morning runs, dated fixtures, lines v3 removed from Today) |
 | 0.20.0+22 | You regrouped for v3: a profile card (Edit opens About you), then Training (with Goal, Your focus and Seasons), Coach (notifications and quiet hours, check-in questions, the plan's rules), Your data (source, sync health, band settings when the band is the source, background sync, check-ups, privacy, backups, export) and one Developer row; quiet hours you set, and a preview of the morning notification |
+| 0.20.1+23 | Coach and notifications shows times like the rest of the app (7:00 am): the preview, quiet hours, the slots and their picker |
 
 Add a row with every bump.
 

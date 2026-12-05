@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Coach and notifications'), findsOneWidget);
     expect(find.byKey(const ValueKey('notif-preview')), findsOneWidget);
     expect(find.byKey(const ValueKey('quiet-hours')), findsOneWidget);
-    expect(find.textContaining('22:30'), findsWidgets);
+    expect(find.text('10:30 pm – 6:30 am'), findsOneWidget);
     await teardown(t, db);
   });
 
