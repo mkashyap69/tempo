@@ -165,6 +165,8 @@ final class NudgeContext {
     this.model,
     this.napAt,
     this.daylightAt,
+    this.quietStart,
+    this.quietEnd,
     this.seed = 0,
     this.needTonight,
     this.sleepPlanLine,
@@ -232,6 +234,10 @@ final class NudgeContext {
   /// When to suggest morning daylight (0.19.0), or null when you don't
   /// track it.
   final DateTime? daylightAt;
+
+  /// Quiet hours you set (0.20.0), minutes of day; null for each keeps
+  /// the default, bedtime to wake.
+  final int? quietStart, quietEnd;
 
   /// Seeds the sampler so one day's refreshes agree with each other.
   final int seed;
@@ -305,12 +311,20 @@ List<NudgeSpec> planNudges(NudgeContext c) {
   final soon = c.now.add(const Duration(minutes: 1));
   bool future(DateTime t) => t.isAfter(c.now);
 
-  // Quiet: from bedtime to wake (minute of day, wrapping midnight).
+  // Quiet: from bedtime to wake (minute of day, wrapping midnight), or
+  // the quiet hours you set.
   bool quiet(DateTime t) {
     final m = t.hour * 60 + t.minute;
-    final b = c.bedtime % 1440, w = c.wake % 1440;
+    final set = c.quietStart != null && c.quietEnd != null;
+    final b = (set ? c.quietStart! : c.bedtime) % 1440;
+    final w = (set ? c.quietEnd! : c.wake) % 1440;
     return b > w ? (m >= b || m < w) : (m >= b && m < w);
   }
+
+  // When quiet hours end, minute of day.
+  final quietEnds = c.quietStart != null && c.quietEnd != null
+      ? c.quietEnd!
+      : c.wake;
 
   bool on(NudgeKind k) {
     if (!c.kinds.contains(k)) return false;
@@ -568,7 +582,7 @@ List<NudgeSpec> planNudges(NudgeContext c) {
   if ((c.illness || c.bodyOff >= 2) &&
       !c.healthSentToday &&
       on(NudgeKind.health)) {
-    final t = quiet(soon) ? at(0, c.wake + 30) : soon;
+    final t = quiet(soon) ? at(0, quietEnds + 30) : soon;
     if (!t.isBefore(soon)) {
       out.add(
         NudgeSpec(

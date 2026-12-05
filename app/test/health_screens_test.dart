@@ -72,8 +72,9 @@ void main() {
     ),
     'You': (
       () => const SettingsScreen(),
-      ['Health Connect', 'Data sources'],
-      ['BAND SETTINGS', 'Re-pair or change band', 'Rewrite band settings'],
+      // v3 (0.20.0): the source is in the profile card; Data source row.
+      ['Health Connect', 'Data source'],
+      ['Band settings', 'Re-pair or change band', 'Rewrite band settings'],
     ),
   };
 

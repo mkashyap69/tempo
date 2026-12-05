@@ -35,4 +35,38 @@ void main() {
     expect(n, hasLength(1));
     expect(n.single.level, NudgeLevel.passive);
   });
+
+  test('quiet hours you set replace bedtime to wake (0.20.0)', () {
+    final now = DateTime(2026, 10, 5, 6);
+    NudgeContext ctx({int? qs, int? qe}) => NudgeContext(
+      now: now,
+      wake: 6 * 60 + 30,
+      bedtime: 22 * 60 + 30,
+      today: const NudgeDay(title: 'Rest', minutes: 0, rest: true),
+      kinds: defaultKinds,
+      daylightAt: DateTime(2026, 10, 5, 7, 15),
+      quietStart: qs,
+      quietEnd: qe,
+    );
+    bool light(NudgeContext c) =>
+        planNudges(c).any((n) => n.kind == NudgeKind.daylight);
+    expect(light(ctx()), isTrue); // 07:15 is after the 06:30 wake
+    expect(light(ctx(qs: 22 * 60, qe: 7 * 60 + 30)), isFalse);
+    expect(light(ctx(qs: 22 * 60, qe: 7 * 60)), isTrue);
+  });
+
+  test('a health alert waits for the end of your quiet hours', () {
+    final c = NudgeContext(
+      now: DateTime(2026, 10, 5, 2),
+      wake: 6 * 60 + 30,
+      bedtime: 22 * 60 + 30,
+      today: const NudgeDay(title: 'Rest', minutes: 0, rest: true),
+      kinds: defaultKinds,
+      illness: true,
+      quietStart: 22 * 60,
+      quietEnd: 7 * 60 + 30,
+    );
+    final h = planNudges(c).where((n) => n.kind == NudgeKind.health);
+    expect(h.single.fireAt, DateTime(2026, 10, 5, 8));
+  });
 }

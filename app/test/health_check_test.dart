@@ -192,6 +192,10 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
       await settle(t);
+      // v3 (0.20.0): one Developer row on You; the tools are a page.
+      expect(find.byKey(const ValueKey('you-developer')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('you-developer')));
+      await settle(t);
       expect(find.text('Health data check'), findsOneWidget);
       expect(find.text('Band explorer'), findsOneWidget);
       expect(find.text('Re-read last 90 days'), findsOneWidget);
@@ -200,7 +204,9 @@ void main() {
       expect(find.text('Needs the Mi Band as the data source'), findsOneWidget);
       await t.tap(find.text('Hide developer settings'));
       await settle(t);
-      expect(find.text('Health data check'), findsNothing);
+      Navigator.of(t.element(find.text('Health data check'))).pop();
+      await settle(t);
+      expect(find.byKey(const ValueKey('you-developer')), findsNothing);
       await teardown(t, db);
     });
 

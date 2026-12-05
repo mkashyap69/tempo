@@ -237,6 +237,7 @@ class CoachNotifier {
     final morning = await db.setting(Keys.morningCall) ?? '07:00';
     final nudge = await db.setting(Keys.bedtimeNudge) ?? '45';
     final cap = int.tryParse(await db.setting(Keys.notifCap) ?? '') ?? 1;
+    final quiet = parseQuietHours(await db.setting(Keys.quietHours));
     final paused = isPaused(await loadPauses(db), day);
 
     // Steps so far against the focus lever's target.
@@ -296,6 +297,8 @@ class CoachNotifier {
     return sc.NudgeContext(
       model: model,
       napAt: napAtFor(t),
+      quietStart: quiet?.$1,
+      quietEnd: quiet?.$2,
       daylightAt: await _daylightAt(t),
       seed: day.year * 1000 + day.month * 40 + day.day,
       now: now,
@@ -594,6 +597,16 @@ class CoachNotifier {
   /// Picks today's insight (title, body); set by the app, which owns the
   /// providers the picker reads. Null in tests and the background run.
   static Future<(String, String)?> Function(st.TempoDb db)? insightPicker;
+
+  /// The morning notification as it would read today (0.20.0 preview):
+  /// (title, body).
+  static (String, String) briefPreview(TodayData t) {
+    final p = t.plan;
+    return (
+      p == null || p.isRest ? 'Rest day' : '${p.title} · ${p.minutes} min',
+      _brief(t) ?? 'Your call, once last night syncs.',
+    );
+  }
 
   /// The morning call, short: the same decision Today shows.
   static String? _brief(TodayData t) {

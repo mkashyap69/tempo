@@ -56,6 +56,8 @@ abstract final class Keys {
   // pre-V1 bedtime, so they say nothing about the stepped one.
   static const notifEffectSince = 'notif_effect_since';
   static const notifCap = 'notif_cap'; // proactive nudges a day, 0–2
+  // Quiet hours, "HH:mm-HH:mm"; unset = bedtime to wake (0.20.0).
+  static const quietHours = 'quiet_hours';
   static const notifPrecise = 'notif_precise'; // 1 = exact alarms (Android)
   static const notifScheduled = 'notif_scheduled'; // JSON, what's pending
   static const notifV2 = 'notif_v2_migrated'; // 1 once legacy ids are gone
@@ -437,3 +439,20 @@ const sportOrder = [
   Sport.yoga,
   Sport.sport,
 ];
+
+/// Quiet hours from their setting ("22:30-06:30"), minutes of day, or null
+/// for the default (bedtime to wake).
+(int, int)? parseQuietHours(String? raw) {
+  final parts = (raw ?? '').split('-');
+  if (parts.length != 2) return null;
+  int? hm(String s) {
+    final p = s.split(':');
+    if (p.length != 2) return null;
+    final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+    if (h == null || m == null || h > 23 || m > 59) return null;
+    return h * 60 + m;
+  }
+
+  final a = hm(parts[0]), b = hm(parts[1]);
+  return a == null || b == null || a == b ? null : (a, b);
+}

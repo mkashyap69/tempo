@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:band_ble/band_ble.dart' show SettingsCommands;
@@ -39,6 +38,12 @@ import 'coach.dart' show CoachTab, openCoachAt;
 import 'coach_settings.dart';
 import 'food.dart';
 import 'background_sync.dart' show backgroundSyncProvider;
+import 'balance.dart' show BalanceScreen, SeasonsScreen, seasonsProvider;
+import 'checkups.dart' show CheckupsScreen, checkupsProvider;
+import '../core/checkups.dart' show dueCount;
+import 'focus.dart' show FocusDetailScreen, FocusPickScreen, focusViewProvider;
+import 'goal.dart' show goalTitle, goalViewProvider;
+import 'journal.dart' show journalProvider;
 import 'data_health.dart';
 import 'data_sources.dart';
 import 'health_check.dart';
@@ -240,8 +245,14 @@ Future<void> redownloadHistory(BuildContext context, WidgetRef ref) async {
   );
 }
 
+/// Which page of You: the main page, or one of its sub-pages.
+enum YouSection { main, about, band, developer }
+
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.section = YouSection.main});
+
+  /// v3 (0.20.0): About you, Band settings and Developer are sub-pages.
+  final YouSection section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -274,6 +285,20 @@ class SettingsScreen extends ConsumerWidget {
     final stressOn = info[Keys.stressMonitor] != '0';
     final pause = extras?.pause;
     final limit = ref.watch(_limitProvider).value ?? sc.TrainingLimit.none;
+    // v3 (0.20.0) row values.
+    final goal = ref.watch(goalViewProvider).value?.block;
+    final focus = ref.watch(focusViewProvider).value;
+    final seasons = ref.watch(seasonsProvider).value ?? const <sc.Season>[];
+    final due = dueCount(ref.watch(checkupsProvider).value ?? const []);
+    final bgRuns = ref.watch(backgroundSyncProvider).value?.runs;
+    final bgLast = bgRuns == null || bgRuns.isEmpty ? null : bgRuns.first;
+    final cap =
+        int.tryParse(ref.watch(settingProvider(Keys.notifCap)).value ?? '') ??
+        1;
+    final quiet = parseQuietHours(
+      ref.watch(settingProvider(Keys.quietHours)).value,
+    );
+    final asked = ref.watch(journalProvider).value?.config.asked.length;
 
     Future<void> save(Profile next) async {
       await saveAppProfile(db, next);
@@ -299,6 +324,379 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
 
+    // v3 (0.20.0): one profile card, then Training, Coach, Your data and
+    // the rest; About you, Band settings and Developer are pages of their
+    // own built from the same rows ([section]).
+    switch (section) {
+      case YouSection.about:
+        return TempoPage(
+          children: [
+            const DetailHeader(title: 'About you'),
+            CardList(
+              children: [
+                ListRow(
+                  'Age',
+                  value: '${p.age}',
+                  onTap: () async {
+                    final v = await editNumber(
+                      context,
+                      title: 'Age',
+                      initial: p.age,
+                      suffix: 'yrs',
+                      min: 13,
+                      max: 100,
+                    );
+                    if (v != null) await save(p.copyWith(age: v));
+                  },
+                ),
+                ListRow(
+                  'Height · weight',
+                  value: '${height()} · ${weight()}',
+                  onTap: () async {
+                    final h = await editNumber(
+                      context,
+                      title: 'Height',
+                      initial: p.heightCm,
+                      suffix: 'cm',
+                      min: 120,
+                      max: 230,
+                    );
+                    if (h == null || !context.mounted) return;
+                    final w = await editNumber(
+                      context,
+                      title: 'Weight',
+                      initial: p.weightKg.round(),
+                      suffix: 'kg',
+                      min: 30,
+                      max: 250,
+                    );
+                    if (w != null) {
+                      await save(
+                        p.copyWith(heightCm: h, weightKg: w.toDouble()),
+                      );
+                    }
+                  },
+                ),
+                ListRow(
+                  'Max heart rate',
+                  value:
+                      '${p.effectiveMaxHr} bpm${p.maxHrEstimated ? ' · est.' : ''}',
+                  onTap: () async {
+                    final v = await editNumber(
+                      context,
+                      title: 'Max heart rate',
+                      initial: p.effectiveMaxHr,
+                      suffix: 'bpm',
+                      min: 120,
+                      max: 230,
+                      note:
+                          'Estimated from age is ${sc.maxHrFromAge(p.age)}. If you’ve seen higher in a hard effort, use that.',
+                    );
+                    if (v == null) return;
+                    await save(
+                      p.copyWith(
+                        maxHr: () => v == sc.maxHrFromAge(p.age) ? null : v,
+                      ),
+                    );
+                    final first = await db.firstMinute();
+                    if (first != null) {
+                      await ScoreService(db).recomputeFrom(first);
+                    }
+                    if (context.mounted) {
+                      showTempoToast(
+                        context,
+                        'Max HR set; zones and scores updated',
+                      );
+                    }
+                  },
+                ),
+                ListRow(
+                  'Heart-rate zones',
+                  sub: p.zonesByReserve
+                      ? 'From resting to max HR (Karvonen)'
+                      : 'As a share of max HR',
+                  value: p.zonesByReserve ? '% of reserve' : '% of max',
+                  onTap: () async {
+                    await save(p.copyWith(zonesByReserve: !p.zonesByReserve));
+                    final first = await db.firstMinute();
+                    if (first != null) {
+                      await ScoreService(db).recomputeFrom(first);
+                    }
+                    if (context.mounted) {
+                      showTempoToast(context, 'Zones updated');
+                    }
+                  },
+                ),
+                ListRow(
+                  'Units',
+                  value: p.metric ? 'Metric' : 'Imperial',
+                  onTap: () => save(p.copyWith(metric: !p.metric)),
+                ),
+              ],
+            ),
+          ],
+        );
+      case YouSection.band:
+        return TempoPage(
+          children: [
+            const DetailHeader(title: 'Band settings'),
+            CardList(
+              children: [
+                ListRow(
+                  'Heart rate',
+                  value: hrEvery == 1 ? 'Every minute' : 'Every $hrEvery min',
+                  onTap: !paired
+                      ? null
+                      : () async {
+                          final m = await pickOption<int>(
+                            context,
+                            title: 'All-day heart rate',
+                            options: SettingsCommands.hrIntervalChoices,
+                            label: (m) => m == 1
+                                ? 'Every minute (best scores)'
+                                : 'Every $m min (longer battery)',
+                            selected: hrEvery,
+                          );
+                          if (m == null || !context.mounted) return;
+                          await db.putSetting(hrIntervalKey, '$m');
+                          if (context.mounted) {
+                            await bandAction(
+                              context,
+                              () => writeBandSettings(ref),
+                            );
+                          }
+                        },
+                ),
+                ListRow(
+                  'Sleep detection',
+                  value: sleepAssist ? 'On · HR-assisted' : 'Motion only',
+                  onTap: !paired
+                      ? null
+                      : () async {
+                          final on = await pickOption<bool>(
+                            context,
+                            title: 'Sleep detection',
+                            options: const [true, false],
+                            label: (v) => v
+                                ? 'HR-assisted · stages incl. REM (best)'
+                                : 'Motion only · a little more battery',
+                            selected: sleepAssist,
+                          );
+                          if (on == null ||
+                              on == sleepAssist ||
+                              !context.mounted) {
+                            return;
+                          }
+                          await bandAction(context, () async {
+                            final r = await writeBandSetting(
+                              ref,
+                              'Sleep detection',
+                              (l) => l.band.setSleepAssist(on),
+                            );
+                            await db.putSetting(
+                              Keys.sleepAssist,
+                              on ? '1' : '0',
+                            );
+                            return r;
+                          });
+                        },
+                ),
+                ListRow(
+                  'Stress monitoring',
+                  chevron: false,
+                  trailing: TempoSwitch(
+                    label: 'Stress monitoring',
+                    value: stressOn,
+                    onChanged: !paired
+                        ? null
+                        : (v) => bandAction(context, () async {
+                            final r = await writeBandSetting(
+                              ref,
+                              'Stress monitoring',
+                              (l) => l.band.setStressMonitoring(v),
+                            );
+                            await db.putSetting(
+                              Keys.stressMonitor,
+                              v ? '1' : '0',
+                            );
+                            return r;
+                          }),
+                  ),
+                ),
+                ListRow(
+                  'Worn on',
+                  value: p.wornOn,
+                  onTap: () async {
+                    final w = await pickOption<String>(
+                      context,
+                      title: 'Worn on',
+                      options: const ['Left wrist', 'Right wrist'],
+                      label: (s) => s,
+                      selected: p.wornOn,
+                    );
+                    if (w == null || w == p.wornOn) return;
+                    await save(p.copyWith(wornOn: w));
+                    if (paired && context.mounted) {
+                      await bandAction(
+                        context,
+                        () => writeBandSetting(
+                          ref,
+                          'Wrist',
+                          (l) =>
+                              l.band.setWearLocation(left: w != 'Right wrist'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                ListRow(
+                  'Workout buzz cues',
+                  chevron: false,
+                  trailing: TempoSwitch(
+                    label: 'Workout buzz cues',
+                    value: buzz,
+                    onChanged: (v) =>
+                        db.putSetting(Keys.buzzCues, v ? '1' : '0'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      case YouSection.developer:
+        return TempoPage(
+          gap: 22,
+          children: [
+            const DetailHeader(title: 'Developer'),
+            group('Advanced', [
+              if (!health) ...[
+                ListRow(
+                  'Rewrite band settings',
+                  sub: 'Time, profile, wrist, HR interval, sleep, stress',
+                  onTap: !paired
+                      ? null
+                      : () => bandAction(context, () => writeBandSettings(ref)),
+                ),
+                ListRow(
+                  'Re-download band history',
+                  sub: 'Fixes sleep and activity stored at the wrong time',
+                  onTap: !paired ? null : () => redownloadHistory(context, ref),
+                ),
+              ],
+              ListRow(
+                'Recompute all scores',
+                onTap: () async {
+                  final first = await firstDataMinute(db);
+                  if (first == null) {
+                    if (context.mounted) {
+                      showTempoToast(context, 'No data yet.');
+                    }
+                    return;
+                  }
+                  final n = await ScoreService(db).recomputeFrom(first);
+                  if (context.mounted) {
+                    showTempoToast(context, 'Recomputed $n days');
+                  }
+                },
+              ),
+            ]),
+            group('Tools', [
+              ListRow(
+                'Band explorer',
+                sub: health
+                    ? 'Needs the Mi Band as the data source'
+                    : 'Read-only survey of what your band can share',
+                onTap: health || !paired
+                    ? null
+                    : () => push(context, const BandExplorerScreen()),
+              ),
+              ListRow(
+                'Score check',
+                sub: 'How your scores spread and whether they track you',
+                onTap: () => push(context, const ScoreCheckScreen()),
+              ),
+              ListRow(
+                'Health data check',
+                sub: health
+                    ? 'Compares ${source.label} with what Tempo stored'
+                    : 'Needs Apple Health or Health Connect as the source',
+                onTap: health
+                    ? () => push(context, const HealthCheckScreen())
+                    : null,
+              ),
+              if (health)
+                ListRow(
+                  'Re-read last 90 days',
+                  sub: 'Fills anything a read missed; nothing is deleted',
+                  onTap: sync.running
+                      ? null
+                      : () async {
+                          final ok = await confirmSheet(
+                            context,
+                            title: 'Re-read 90 days of ${source.label}?',
+                            body: 'Reads everything again from 90 days back. Records Tempo already has are skipped, and every day it covers is rescored. Takes a minute or two.',
+                            action: 'Re-read',
+                          );
+                          if (!ok) return;
+                          await rereadHealth(db);
+                          final r = await ref
+                              .read(syncProvider.notifier)
+                              .syncNow();
+                          if (context.mounted) {
+                            showTempoToast(
+                              context,
+                              r.message ?? 'Re-read didn’t finish',
+                            );
+                          }
+                        },
+                ),
+              ListRow(
+                'Clear sync error',
+                sub: sync.problem == SyncProblem.none
+                    ? 'No error showing'
+                    : 'Hides the banner until a sync fails again',
+                onTap: sync.problem == SyncProblem.none
+                    ? null
+                    : () => ref.read(syncProvider.notifier).clearProblem(),
+              ),
+              ListRow(
+                'Run background sync now',
+                sub: 'The overnight run, started from here',
+                onTap: sync.running
+                    ? null
+                    : () async {
+                        final ok = await runBackgroundSync(db);
+                        ref.invalidate(backgroundSyncProvider);
+                        if (!context.mounted) return;
+                        showTempoToast(
+                          context,
+                          ok
+                              ? 'Background run finished · see Sync health'
+                              : 'Background run failed · see Sync health',
+                        );
+                      },
+              ),
+              ListRow(
+                'Send a test notification',
+                sub: 'Arrives in 5 seconds',
+                onTap: () async {
+                  await TempoNotifications.instance.requestPermission();
+                  await TempoNotifications.instance.test();
+                  if (context.mounted) showTempoToast(context, 'Sent');
+                },
+              ),
+              ListRow(
+                'Hide developer settings',
+                chevron: false,
+                onTap: () => db.putSetting(Keys.devMode, '0'),
+              ),
+            ]),
+          ],
+        );
+      case YouSection.main:
+        break;
+    }
+
     return TempoPage(
       gap: 22,
       bottom: 100,
@@ -310,327 +708,19 @@ class SettingsScreen extends ConsumerWidget {
             child: Text('You', style: TempoType.pageTitle.c(c.text1)),
           ),
         ),
-        TempoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: c.lineStrong, width: 1.5),
-                    ),
-                    alignment: Alignment.center,
-                    child: health
-                        ? TempoIcon(
-                            TempoIcons.heartRate,
-                            size: 18,
-                            color: c.text1,
-                          )
-                        : Container(
-                            width: 3,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: c.text1,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          health
-                              ? source.label
-                              : paired
-                              ? (info[deviceNameKey]?.isNotEmpty == true
-                                    ? info[deviceNameKey]!
-                                    : 'Mi Smart Band 6')
-                              : 'No band paired',
-                          style: TempoType.label.copyWith(
-                            fontSize: 15,
-                            color: c.text1,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: connected ? c.text1 : c.trackOff,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                health
-                                    ? (lastSync == null
-                                          ? 'Read-only · not read yet'
-                                          : 'Read-only · read ${clockOf(lastSync)}')
-                                    : !paired
-                                    ? 'Pair to start'
-                                    : connected
-                                    ? 'Connected'
-                                    : 'Not connected${lastSync == null ? '' : ' · since ${clockOf(lastSync)}'}',
-                                style: TempoType.caption.c(c.text2),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  TempoButton(
-                    health
-                        ? (sync.running ? 'Reading…' : 'Read now')
-                        : !paired
-                        ? 'Pair'
-                        : sync.running
-                        ? 'Syncing…'
-                        : connected
-                        ? 'Sync now'
-                        : 'Reconnect',
-                    small: true,
-                    kind: ButtonKind.secondary,
-                    onTap: !paired && !health
-                        ? () => push(context, const PairingScreen())
-                        : sync.running
-                        ? null
-                        : () => ref.read(syncProvider.notifier).syncNow(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Hair(),
-              const SizedBox(height: 12),
-              if (health)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'Heart rate',
-                        _found(info, 'heartRate') ? 'Found' : 'None yet',
-                      ),
-                    ),
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'HRV',
-                        _found(info, 'hrvSdnn') || _found(info, 'hrvRmssd')
-                            ? 'Found'
-                            : 'None yet',
-                      ),
-                    ),
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'Last read',
-                        lastSync == null ? '—' : clockOf(lastSync),
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'Battery',
-                        info[Keys.battery] == null
-                            ? '—'
-                            : '${info[Keys.battery]}%',
-                        sub: info[Keys.battery] == null
-                            ? null
-                            : batteryLeftLabel(extras?.batteryDays),
-                      ),
-                    ),
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'Firmware',
-                        (info[Keys.firmware] ?? '—')
-                            .split(' / ')
-                            .last
-                            .replaceFirst('V', ''),
-                      ),
-                    ),
-                    Expanded(
-                      child: _mini(
-                        context,
-                        'Last sync',
-                        lastSync == null ? '—' : clockOf(lastSync),
-                      ),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: 8),
-              const Hair(),
-              Pressable(
-                onTap: () => push(context, const DataSourcesScreen()),
-                label: 'Data sources',
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Data sources',
-                          style: TempoType.body.c(c.text1),
-                        ),
-                      ),
-                      Text(
-                        '${source.label} ›',
-                        style: TempoType.bodyS.c(c.text2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const Hair(),
-              Pressable(
-                onTap: () => push(context, const DataHealthScreen()),
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Sync health',
-                          style: TempoType.body.c(c.text1),
-                        ),
-                      ),
-                      Text(
-                        'Coverage, gaps, sync log ›',
-                        style: TempoType.bodyS.c(c.text2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        PrivacyNote(
-          'Your health data stays on this phone',
+        _ProfileCard(
+          title: '${p.age} · ${weight()} · ${height()}',
           sub: health
-              ? 'No account and no cloud. Tempo reads ${source.label} here and never writes back what it read.'
-              : 'No account, no cloud, no analytics. Your auth key is stored in the device keychain.',
+              ? (lastSync == null
+                    ? '${source.label} · not read yet'
+                    : '${source.label} · read ${clockOf(lastSync)}')
+              : !paired
+              ? 'No band paired · pair to start'
+              : '${info[deviceNameKey]?.isNotEmpty == true ? info[deviceNameKey]! : 'Mi Smart Band 6'} · ${connected ? 'connected' : 'not connected'}',
+          health: health,
+          onEdit: () =>
+              push(context, const SettingsScreen(section: YouSection.about)),
         ),
-        group('Your plan', [
-          ListRow(
-            'What Tempo uses',
-            sub: 'Every input behind the plan, and where it came from',
-            onTap: () => push(context, const WhatTempoUsesScreen()),
-          ),
-          ListRow(
-            'How Tempo plans',
-            sub: 'The rules behind every change to your plan',
-            onTap: () => push(context, const RulesScreen()),
-          ),
-          ListRow(
-            'Food targets',
-            sub: 'Protein and calories for your goal',
-            onTap: () => push(context, const FoodScreen()),
-          ),
-        ]),
-        group('About you', [
-          ListRow(
-            'Age',
-            value: '${p.age}',
-            onTap: () async {
-              final v = await editNumber(
-                context,
-                title: 'Age',
-                initial: p.age,
-                suffix: 'yrs',
-                min: 13,
-                max: 100,
-              );
-              if (v != null) await save(p.copyWith(age: v));
-            },
-          ),
-          ListRow(
-            'Height · weight',
-            value: '${height()} · ${weight()}',
-            onTap: () async {
-              final h = await editNumber(
-                context,
-                title: 'Height',
-                initial: p.heightCm,
-                suffix: 'cm',
-                min: 120,
-                max: 230,
-              );
-              if (h == null || !context.mounted) return;
-              final w = await editNumber(
-                context,
-                title: 'Weight',
-                initial: p.weightKg.round(),
-                suffix: 'kg',
-                min: 30,
-                max: 250,
-              );
-              if (w != null) {
-                await save(p.copyWith(heightCm: h, weightKg: w.toDouble()));
-              }
-            },
-          ),
-          ListRow(
-            'Max heart rate',
-            value:
-                '${p.effectiveMaxHr} bpm${p.maxHrEstimated ? ' · est.' : ''}',
-            onTap: () async {
-              final v = await editNumber(
-                context,
-                title: 'Max heart rate',
-                initial: p.effectiveMaxHr,
-                suffix: 'bpm',
-                min: 120,
-                max: 230,
-                note:
-                    'Estimated from age is ${sc.maxHrFromAge(p.age)}. If you’ve seen higher in a hard effort, use that.',
-              );
-              if (v == null) return;
-              await save(
-                p.copyWith(maxHr: () => v == sc.maxHrFromAge(p.age) ? null : v),
-              );
-              final first = await db.firstMinute();
-              if (first != null) await ScoreService(db).recomputeFrom(first);
-              if (context.mounted) {
-                showTempoToast(context, 'Max HR set; zones and scores updated');
-              }
-            },
-          ),
-          ListRow(
-            'Heart-rate zones',
-            sub: p.zonesByReserve
-                ? 'From resting to max HR (Karvonen)'
-                : 'As a share of max HR',
-            value: p.zonesByReserve ? '% of reserve' : '% of max',
-            onTap: () async {
-              await save(p.copyWith(zonesByReserve: !p.zonesByReserve));
-              final first = await db.firstMinute();
-              if (first != null) await ScoreService(db).recomputeFrom(first);
-              if (context.mounted) showTempoToast(context, 'Zones updated');
-            },
-          ),
-          ListRow(
-            'Units',
-            value: p.metric ? 'Metric' : 'Imperial',
-            onTap: () => save(p.copyWith(metric: !p.metric)),
-          ),
-        ]),
         group('Training', [
           ListRow(
             'What you’re here for',
@@ -646,6 +736,34 @@ class SettingsScreen extends ConsumerWidget {
               );
               if (g != null) await save(p.copyWith(goal: g));
             },
+          ),
+          ListRow(
+            'Goal',
+            value: goal == null ? 'Not set' : goalTitle(goal),
+            onTap: () => openCoachAt(context, CoachTab.goal),
+          ),
+          ListRow(
+            'Your focus',
+            key: const ValueKey('you-focus'),
+            value: focus == null
+                ? 'Pick one'
+                : focus.done
+                ? 'time to review'
+                : 'day ${focus.day + 1} of ${focus.plan.lengthDays}',
+            onTap: () => push(
+              context,
+              focus == null
+                  ? const FocusPickScreen()
+                  : const FocusDetailScreen(),
+            ),
+          ),
+          ListRow(
+            'Seasons',
+            value: seasonWord(seasons),
+            onTap: () => push(
+              context,
+              seasons.isEmpty ? const BalanceScreen() : const SeasonsScreen(),
+            ),
           ),
           ListRow(
             'Preferred workouts',
@@ -786,129 +904,11 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
         ]),
-        if (!health)
-          group('Band settings', [
-            ListRow(
-              'Heart rate',
-              value: hrEvery == 1 ? 'Every minute' : 'Every $hrEvery min',
-              onTap: !paired
-                  ? null
-                  : () async {
-                      final m = await pickOption<int>(
-                        context,
-                        title: 'All-day heart rate',
-                        options: SettingsCommands.hrIntervalChoices,
-                        label: (m) => m == 1
-                            ? 'Every minute (best scores)'
-                            : 'Every $m min (longer battery)',
-                        selected: hrEvery,
-                      );
-                      if (m == null || !context.mounted) return;
-                      await db.putSetting(hrIntervalKey, '$m');
-                      if (context.mounted) {
-                        await bandAction(context, () => writeBandSettings(ref));
-                      }
-                    },
-            ),
-            ListRow(
-              'Sleep detection',
-              value: sleepAssist ? 'On · HR-assisted' : 'Motion only',
-              onTap: !paired
-                  ? null
-                  : () async {
-                      final on = await pickOption<bool>(
-                        context,
-                        title: 'Sleep detection',
-                        options: const [true, false],
-                        label: (v) => v
-                            ? 'HR-assisted · stages incl. REM (best)'
-                            : 'Motion only · a little more battery',
-                        selected: sleepAssist,
-                      );
-                      if (on == null || on == sleepAssist || !context.mounted) {
-                        return;
-                      }
-                      await bandAction(context, () async {
-                        final r = await writeBandSetting(
-                          ref,
-                          'Sleep detection',
-                          (l) => l.band.setSleepAssist(on),
-                        );
-                        await db.putSetting(Keys.sleepAssist, on ? '1' : '0');
-                        return r;
-                      });
-                    },
-            ),
-            ListRow(
-              'Stress monitoring',
-              chevron: false,
-              trailing: TempoSwitch(
-                label: 'Stress monitoring',
-                value: stressOn,
-                onChanged: !paired
-                    ? null
-                    : (v) => bandAction(context, () async {
-                        final r = await writeBandSetting(
-                          ref,
-                          'Stress monitoring',
-                          (l) => l.band.setStressMonitoring(v),
-                        );
-                        await db.putSetting(Keys.stressMonitor, v ? '1' : '0');
-                        return r;
-                      }),
-              ),
-            ),
-            ListRow(
-              'Worn on',
-              value: p.wornOn,
-              onTap: () async {
-                final w = await pickOption<String>(
-                  context,
-                  title: 'Worn on',
-                  options: const ['Left wrist', 'Right wrist'],
-                  label: (s) => s,
-                  selected: p.wornOn,
-                );
-                if (w == null || w == p.wornOn) return;
-                await save(p.copyWith(wornOn: w));
-                if (paired && context.mounted) {
-                  await bandAction(
-                    context,
-                    () => writeBandSetting(
-                      ref,
-                      'Wrist',
-                      (l) => l.band.setWearLocation(left: w != 'Right wrist'),
-                    ),
-                  );
-                }
-              },
-            ),
-            if (Platform.isAndroid)
-              ListRow(
-                'Background sync',
-                sub: extras?.batteryExempt ?? true
-                    ? null
-                    : 'Battery optimisation can stop overnight syncs',
-                value: extras?.batteryExempt ?? true ? 'Allowed' : 'Restricted',
-                onTap: () async {
-                  await BackgroundGuard.requestBatteryExemption();
-                  ref.invalidate(_profileExtrasProvider);
-                },
-              ),
-            ListRow(
-              'Workout buzz cues',
-              chevron: false,
-              trailing: TempoSwitch(
-                label: 'Workout buzz cues',
-                value: buzz,
-                onChanged: (v) => db.putSetting(Keys.buzzCues, v ? '1' : '0'),
-              ),
-            ),
-          ]),
-        group('Notifications', [
+        group('Coach', [
           ListRow(
-            'Tempo Coach',
-            value: 'Nudges, slots',
+            'Notifications and quiet hours',
+            key: const ValueKey('you-notifications'),
+            value: '$cap a day · ${quietLabel(quiet)}',
             onTap: () => push(context, const CoachSettingsScreen()),
           ),
           ListRow(
@@ -959,12 +959,90 @@ class SettingsScreen extends ConsumerWidget {
               await rescheduleNotifications(db, await loadToday(db));
             },
           ),
+          ListRow(
+            'Check-in questions',
+            value: asked == null ? null : '$asked questions',
+            onTap: () => push(context, const JournalCustomiseScreen()),
+          ),
+          ListRow(
+            'What Tempo uses',
+            sub: 'Every input behind the plan, and where it came from',
+            onTap: () => push(context, const WhatTempoUsesScreen()),
+          ),
+          ListRow(
+            'How Tempo plans',
+            sub: 'The rules behind every change to your plan',
+            onTap: () => push(context, const RulesScreen()),
+          ),
+          ListRow(
+            'Food targets',
+            sub: 'Protein and calories for your goal',
+            onTap: () => push(context, const FoodScreen()),
+          ),
+          ListRow(
+            'How Tempo works',
+            sub: 'Recovery, strain, load and the plan, in six short cards',
+            onTap: () => push(context, const LearnScreen()),
+          ),
         ]),
         group('Your data', [
           ListRow(
+            'Data source',
+            value: !health && !paired ? 'Pair your band' : source.label,
+            onTap: () => push(
+              context,
+              !health && !paired
+                  ? const PairingScreen()
+                  : const DataSourcesScreen(),
+            ),
+          ),
+          ListRow(
+            'Sync health',
+            sub: 'Coverage, gaps and the sync log',
+            value: sync.problem != SyncProblem.none
+                ? 'needs a look'
+                : lastSync == null
+                ? 'not read yet'
+                : '${connected ? 'all good' : 'behind'} · ${clockOf(lastSync)}',
+            onTap: () => push(context, const DataHealthScreen()),
+          ),
+          if (!health)
+            ListRow(
+              'Band settings',
+              key: const ValueKey('you-band'),
+              value: info[Keys.battery] == null
+                  ? p.wornOn.toLowerCase()
+                  : '${p.wornOn.toLowerCase()} · ${info[Keys.battery]}%',
+              onTap: () =>
+                  push(context, const SettingsScreen(section: YouSection.band)),
+            ),
+          ListRow(
+            'Background sync',
+            value: bgLast == null
+                ? 'no runs yet'
+                : 'last ran ${clockOf(bgLast.at)}',
+            onTap: () => push(context, const DataHealthScreen()),
+          ),
+          ListRow(
+            'Check-ups',
+            key: const ValueKey('you-checkups'),
+            value: due == 0 ? 'on track' : '$due due',
+            onTap: () => push(context, const CheckupsScreen()),
+          ),
+          ListRow(
             'Privacy and network calls',
-            sub: 'Where your data lives, and every call Tempo made this week',
+            sub: health
+                ? 'No account, no cloud. Tempo reads ${source.label} and never writes back.'
+                : 'No account, no cloud. Your band key stays in the keychain.',
+            value: 'on device',
             onTap: () => push(context, const PrivacyScreen()),
+          ),
+          ListRow(
+            'Backups',
+            value: backupSummary(
+              ref.watch(settingProvider(Keys.lastBackup)).value,
+            ),
+            onTap: () => push(context, const BackupsScreen()),
           ),
           ListRow(
             'Export',
@@ -998,13 +1076,6 @@ class SettingsScreen extends ConsumerWidget {
               );
             },
           ),
-          ListRow(
-            'Backups',
-            value: backupSummary(
-              ref.watch(settingProvider(Keys.lastBackup)).value,
-            ),
-            onTap: () => push(context, const BackupsScreen()),
-          ),
           if (!health)
             ListRow(
               'Re-pair or change band',
@@ -1021,269 +1092,107 @@ class SettingsScreen extends ConsumerWidget {
                 if (context.mounted) await push(context, const PairingScreen());
               },
             ),
-          ListRow(
-            'Delete all data',
-            color: context.s.recLow,
-            onTap: () async {
-              final ok = await confirmSheet(
-                context,
-                title: 'Delete all data?',
-                body: 'Deletes every sample, score and workout on this phone. Backups in your backup folder are kept. Tempo closes; reopen it to start fresh.',
-                action: 'Delete everything',
-                danger: true,
-              );
-              if (!ok) return;
-              await KeyStore().clear();
-              await db.close();
-              await deleteDatabaseFiles();
-              if (!context.mounted) return;
-              // Android closes the app; iOS can't, so say what to do.
-              showDialog<void>(
-                context: context,
-                barrierDismissible: false,
-                builder: (c) => PopScope(
-                  canPop: false,
-                  child: AlertDialog(
-                    title: const Text('All data deleted'),
-                    content: const Text(
-                      'Close Tempo from the app switcher and reopen it to start fresh.',
+        ]),
+        CardList(
+          children: [
+            ListRow(
+              'Appearance',
+              value: switch (mode) {
+                'system' => 'System',
+                'light' => 'Light',
+                _ => 'Dark',
+              },
+              onTap: () async {
+                final v = await pickOption<String>(
+                  context,
+                  title: 'Appearance',
+                  options: const ['system', 'dark', 'light'],
+                  label: (o) => switch (o) {
+                    'system' => 'Follow the phone',
+                    'light' => 'Light',
+                    _ => 'Dark',
+                  },
+                  selected: mode,
+                );
+                if (v != null) await db.putSetting(Keys.theme, v);
+              },
+            ),
+            ListRow(
+              'Weather on Today',
+              sub:
+                  'The sky over you behind Today. Sends only a rough '
+                  'location (about 11 km) to Open-Meteo, at most every '
+                  '3 hours. No health data.',
+              chevron: false,
+              trailing: TempoSwitch(
+                label: 'Weather on Today',
+                value: weatherOn,
+                onChanged: (v) async {
+                  final on = await setWeather(db, v);
+                  if (v && !on && context.mounted) {
+                    showTempoToast(
+                      context,
+                      'Needs location access, in Settings → Tempo',
+                    );
+                  }
+                },
+              ),
+            ),
+            ListRow(
+              'Send feedback',
+              sub: 'A bug, a score that looks off, an idea',
+              onTap: () => push(context, const FeedbackScreen()),
+            ),
+            if (dev)
+              ListRow(
+                'Developer',
+                key: const ValueKey('you-developer'),
+                value: health ? 'Mi Band, logs' : 'band explorer, logs',
+                color: context.c.text2,
+                onTap: () => push(
+                  context,
+                  const SettingsScreen(section: YouSection.developer),
+                ),
+              ),
+            ListRow(
+              'Delete all data',
+              color: context.s.recLow,
+              onTap: () async {
+                final ok = await confirmSheet(
+                  context,
+                  title: 'Delete all data?',
+                  body: 'Deletes every sample, score and workout on this phone. Backups in your backup folder are kept. Tempo closes; reopen it to start fresh.',
+                  action: 'Delete everything',
+                  danger: true,
+                );
+                if (!ok) return;
+                await KeyStore().clear();
+                await db.close();
+                await deleteDatabaseFiles();
+                if (!context.mounted) return;
+                // Android closes the app; iOS can't, so say what to do.
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (c) => PopScope(
+                    canPop: false,
+                    child: AlertDialog(
+                      title: const Text('All data deleted'),
+                      content: const Text(
+                        'Close Tempo from the app switcher and reopen it to start fresh.',
+                      ),
                     ),
                   ),
-                ),
-              );
-              await SystemNavigator.pop();
-            },
-          ),
-        ]),
-        // Recompute and band rewrites are support tools, not settings.
-        if (dev)
-          group('Advanced', [
-            if (!health) ...[
-              ListRow(
-                'Rewrite band settings',
-                sub: 'Time, profile, wrist, HR interval, sleep, stress',
-                onTap: !paired
-                    ? null
-                    : () => bandAction(context, () => writeBandSettings(ref)),
-              ),
-              ListRow(
-                'Re-download band history',
-                sub: 'Fixes sleep and activity stored at the wrong time',
-                onTap: !paired ? null : () => redownloadHistory(context, ref),
-              ),
-            ],
-            ListRow(
-              'Recompute all scores',
-              onTap: () async {
-                final first = await firstDataMinute(db);
-                if (first == null) {
-                  if (context.mounted) showTempoToast(context, 'No data yet.');
-                  return;
-                }
-                final n = await ScoreService(db).recomputeFrom(first);
-                if (context.mounted) {
-                  showTempoToast(context, 'Recomputed $n days');
-                }
+                );
+                await SystemNavigator.pop();
               },
-            ),
-          ]),
-        if (dev)
-          group('Developer', [
-            ListRow(
-              'Band explorer',
-              sub: health
-                  ? 'Needs the Mi Band as the data source'
-                  : 'Read-only survey of what your band can share',
-              onTap: health || !paired
-                  ? null
-                  : () => push(context, const BandExplorerScreen()),
-            ),
-            ListRow(
-              'Score check',
-              sub: 'How your scores spread and whether they track you',
-              onTap: () => push(context, const ScoreCheckScreen()),
-            ),
-            ListRow(
-              'Health data check',
-              sub: health
-                  ? 'Compares ${source.label} with what Tempo stored'
-                  : 'Needs Apple Health or Health Connect as the source',
-              onTap: health
-                  ? () => push(context, const HealthCheckScreen())
-                  : null,
-            ),
-            if (health)
-              ListRow(
-                'Re-read last 90 days',
-                sub: 'Fills anything a read missed; nothing is deleted',
-                onTap: sync.running
-                    ? null
-                    : () async {
-                        final ok = await confirmSheet(
-                          context,
-                          title: 'Re-read 90 days of ${source.label}?',
-                          body: 'Reads everything again from 90 days back. Records Tempo already has are skipped, and every day it covers is rescored. Takes a minute or two.',
-                          action: 'Re-read',
-                        );
-                        if (!ok) return;
-                        await rereadHealth(db);
-                        final r = await ref
-                            .read(syncProvider.notifier)
-                            .syncNow();
-                        if (context.mounted) {
-                          showTempoToast(
-                            context,
-                            r.message ?? 'Re-read didn’t finish',
-                          );
-                        }
-                      },
-              ),
-            ListRow(
-              'Clear sync error',
-              sub: sync.problem == SyncProblem.none
-                  ? 'No error showing'
-                  : 'Hides the banner until a sync fails again',
-              onTap: sync.problem == SyncProblem.none
-                  ? null
-                  : () => ref.read(syncProvider.notifier).clearProblem(),
-            ),
-            ListRow(
-              'Run background sync now',
-              sub: 'The overnight run, started from here',
-              onTap: sync.running
-                  ? null
-                  : () async {
-                      final ok = await runBackgroundSync(db);
-                      ref.invalidate(backgroundSyncProvider);
-                      if (!context.mounted) return;
-                      showTempoToast(
-                        context,
-                        ok
-                            ? 'Background run finished · see Sync health'
-                            : 'Background run failed · see Sync health',
-                      );
-                    },
-            ),
-            ListRow(
-              'Send a test notification',
-              sub: 'Arrives in 5 seconds',
-              onTap: () async {
-                await TempoNotifications.instance.requestPermission();
-                await TempoNotifications.instance.test();
-                if (context.mounted) showTempoToast(context, 'Sent');
-              },
-            ),
-            ListRow(
-              'Hide developer settings',
-              chevron: false,
-              onTap: () => db.putSetting(Keys.devMode, '0'),
-            ),
-          ]),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Overline('Appearance'),
-            ),
-            const SizedBox(height: 8),
-            TempoSegmented<String>(
-              values: const ['system', 'dark', 'light'],
-              labels: const ['System', 'Dark', 'Light'],
-              selected: mode,
-              onChanged: (v) => db.putSetting(Keys.theme, v),
-            ),
-            const SizedBox(height: 10),
-            CardList(
-              children: [
-                ListRow(
-                  'Weather on Today',
-                  sub:
-                      'The sky over you behind Today. Sends only a rough '
-                      'location (about 11 km) to Open-Meteo, at most every '
-                      '3 hours. No health data.',
-                  chevron: false,
-                  trailing: TempoSwitch(
-                    label: 'Weather on Today',
-                    value: weatherOn,
-                    onChanged: (v) async {
-                      final on = await setWeather(db, v);
-                      if (v && !on && context.mounted) {
-                        showTempoToast(
-                          context,
-                          'Needs location access, in Settings → Tempo',
-                        );
-                      }
-                    },
-                  ),
-                ),
-              ],
             ),
           ],
         ),
-        group('Help', [
-          ListRow(
-            'How Tempo works',
-            sub: 'Recovery, strain, load and the plan, in six short cards',
-            onTap: () => push(context, const LearnScreen()),
-          ),
-          ListRow(
-            'Training goal',
-            sub: 'Race or event, phases and the block',
-            onTap: () => openCoachAt(context, CoachTab.goal),
-          ),
-          ListRow(
-            'Journal questions',
-            sub: 'What the morning check-in asks',
-            onTap: () => push(context, const JournalCustomiseScreen()),
-          ),
-          ListRow(
-            'Send feedback',
-            sub: 'A bug, a score that looks off, an idea',
-            onTap: () => push(context, const FeedbackScreen()),
-          ),
-        ]),
         _VersionLine(dev: dev),
       ],
     );
   }
-
-  static bool _found(Map<String, String?> info, String kind) {
-    try {
-      final m = jsonDecode(info[Keys.healthFound] ?? '{}') as Map;
-      return m[kind] == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Widget _mini(
-    BuildContext context,
-    String k,
-    String v, {
-    String? sub,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(k, style: TempoType.caption.c(context.c.text3)),
-      const SizedBox(height: 2),
-      Text(
-        v,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TempoType.label
-            .copyWith(fontSize: 15, color: context.c.text1)
-            .tnum,
-      ),
-      if (sub != null)
-        Text(
-          sub,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TempoType.caption.c(context.c.text2),
-        ),
-    ],
-  );
 }
 
 /// The version line. Seven quick taps show Profile → Developer.
@@ -1327,4 +1236,77 @@ class _VersionLineState extends ConsumerState<_VersionLine> {
       style: TempoType.caption.c(context.c.text3),
     ),
   );
+}
+
+/// The Seasons row: the one you're in, the next, or Off.
+String seasonWord(List<sc.Season> seasons) {
+  if (seasons.isEmpty) return 'Off';
+  final now = DateTime.now();
+  for (final x in seasons) {
+    if (x.activeOn(now)) return sc.areaName(x.area).toLowerCase();
+  }
+  for (final x in seasons) {
+    if (x.start.isAfter(now)) {
+      return '${sc.areaName(x.area).toLowerCase()} from ${dm(x.start)}';
+    }
+  }
+  return 'Done';
+}
+
+/// v3 You (0.20.0): you, your numbers and your source, with Edit.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.title,
+    required this.sub,
+    required this.health,
+    required this.onEdit,
+  });
+  final String title, sub;
+  final bool health;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return TempoCard(
+      key: const ValueKey('you-profile'),
+      label: 'About you',
+      onTap: onEdit,
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: c.surface3,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: health
+                ? TempoIcon(TempoIcons.heartRate, size: 20, color: c.text1)
+                : Container(
+                    width: 4,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: c.text1,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TempoType.label.c(c.text1).tnum),
+                const SizedBox(height: 2),
+                Text(sub, style: TempoType.caption.c(c.text2)),
+              ],
+            ),
+          ),
+          Text('Edit', style: TempoType.bodyS.c(c.text1)),
+        ],
+      ),
+    );
+  }
 }
