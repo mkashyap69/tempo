@@ -12,6 +12,7 @@ import 'package:tempo/src/core/net_ledger.dart';
 import 'package:tempo/src/core/profile.dart' show Keys;
 import 'package:tempo/src/core/plan_changes.dart';
 import 'package:tempo/src/core/today.dart' show sampleCall;
+import 'package:tempo/src/screens/health_v2.dart';
 import 'package:tempo/src/screens/body_check.dart';
 import 'package:tempo/src/core/journal.dart' show startExperiment;
 import 'package:tempo/src/screens/coach.dart';
@@ -331,13 +332,23 @@ void main() {
     await teardown(t, db);
   });
 
-  testWidgets('Health opens on the body check; a row explains the number', (
+  testWidgets('Heart holds the body check; a row explains the number', (
     t,
   ) async {
     final db = (await t.runAsync(() => seededDb(days: 30)))!;
-    await render(t, db, const TrendsScreen(tab: true), h: 9000);
+    await render(
+      t,
+      db,
+      const HealthAreaScreen(area: HealthArea.heart),
+      h: 9000,
+    );
     expect(find.byType(BodyCheckCard), findsOneWidget);
-    final row = find.text('Resting heart rate').first;
+    final row = find
+        .descendant(
+          of: find.byType(BodyCheckCard),
+          matching: find.text('Resting heart rate'),
+        )
+        .first;
     await t.tap(row);
     await settle(t);
     expect(find.byType(MetricScreen), findsOneWidget);
@@ -459,15 +470,21 @@ void main() {
     await teardown(t, db);
   });
 
-  testWidgets('Health shows the four tiles; a signal shows its 30 days', (
+  testWidgets('Health shows the four areas; a signal shows its 30 days', (
     t,
   ) async {
     final db = (await t.runAsync(() => healthDb()))!;
     await render(t, db, const TrendsScreen(tab: true), h: 7000);
-    expect(find.byKey(const ValueKey('health-tiles')), findsOneWidget);
-    for (final l in ['Sleep · 7 nights', 'Fitness', 'Weight', 'Blood']) {
-      expect(find.text(l), findsOneWidget);
+    expect(find.byKey(const ValueKey('health-areas')), findsOneWidget);
+    for (final l in ['Sleep', 'Heart', 'Activity', 'Fitness']) {
+      expect(find.bySemanticsLabel(RegExp('^$l: ')), findsOneWidget);
     }
+    await t.tap(find.bySemanticsLabel(RegExp('^Sleep: ')));
+    await settle(t);
+    expect(find.byKey(const ValueKey('health-area-sleep')), findsOneWidget);
+    expect(find.text('IN SLEEP'), findsOneWidget);
+    Navigator.of(t.element(find.text('IN SLEEP'))).pop();
+    await settle(t);
     await render(t, db, const MetricScreen(signalKey: 'rhr'), h: 2400);
     expect(find.byKey(const ValueKey('metric-chart')), findsOneWidget);
     await teardown(t, db);

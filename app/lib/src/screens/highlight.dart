@@ -471,7 +471,8 @@ class WeekReviewCard extends ConsumerWidget {
 
 /// Progress: what your journal and Tempo have found, newest first.
 class DiscoveriesSection extends ConsumerWidget {
-  const DiscoveriesSection({super.key});
+  const DiscoveriesSection({super.key, this.title = 'Discoveries'});
+  final String title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -534,7 +535,7 @@ class DiscoveriesSection extends ConsumerWidget {
           ),
     ];
     return Section(
-      title: 'Discoveries',
+      title: title,
       // v3: Discoveries has its own screen.
       trailing: Pressable(
         label: 'All discoveries',

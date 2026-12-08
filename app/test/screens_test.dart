@@ -14,6 +14,7 @@ import 'package:tempo/src/core/longevity_service.dart';
 import 'package:tempo/src/core/today.dart';
 import 'package:tempo/src/core/profile.dart';
 import 'package:tempo/src/design/theme.dart';
+import 'package:tempo/src/screens/health_v2.dart';
 import 'package:tempo/src/screens/activity_detail.dart';
 import 'package:tempo/src/screens/baselines.dart';
 import 'package:tempo/src/screens/biomarker.dart';
@@ -206,8 +207,8 @@ void main() {
 
     testWidgets('Health: at a glance, edited', (t) async {
       final db = (await t.runAsync(() => seededDb(days: 30)))!;
-      // v3: the tiles moved from Today to Health.
-      await render(t, db, const TrendsScreen(tab: true), h: 6000);
+      // Health v2: the tiles live one tap under Health.
+      await render(t, db, const AllNumbersScreen(), h: 6000);
       expect(find.text('At a glance'), findsOneWidget);
       // Every tile by default, minus what the rings already show.
       for (final n in ['Resting HR', 'Steps', 'Brisk minutes']) {
@@ -250,7 +251,7 @@ void main() {
       await d.putSetting(Keys.todayTilesAll, '1');
       return d;
     }))!;
-    await render(t, db, const TrendsScreen(tab: true), h: 6000);
+    await render(t, db, const AllNumbersScreen(), h: 6000);
     await t.tap(find.bySemanticsLabel(RegExp(r'^Resting HR .*')).first);
     await settle(t);
     expect(find.text('How it’s worked out'), findsOneWidget);
@@ -716,23 +717,30 @@ void main() {
       await teardown(t, db);
     });
 
-    testWidgets('Health: body check, week, Tempo Age, discoveries, trends', (
+    testWidgets('Health: Tempo Age first, four areas, the week, the rest', (
       t,
     ) async {
-      final db = (await t.runAsync(() => seededDb(days: 30)))!;
+      final db = (await t.runAsync(() async {
+        final db = await seededDb(days: 30);
+        await updateLongevity(db);
+        return db;
+      }))!;
       await render(t, db, const TrendsScreen(tab: true), h: 9000);
       expect(find.text('Health'), findsOneWidget);
-      expect(find.text('BODY CHECK · LAST NIGHT'), findsOneWidget);
-      expect(find.text('TEMPO AGE'), findsOneWidget);
-      expect(find.text('DISCOVERIES'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tempo-age-hero')), findsOneWidget);
+      expect(find.text('YOUR TEMPO AGE'), findsOneWidget);
+      expect(find.byKey(const ValueKey('health-areas')), findsOneWidget);
+      expect(find.byKey(const ValueKey('health-connect')), findsOneWidget);
+      expect(find.byKey(const ValueKey('health-week')), findsOneWidget);
+      expect(find.text('WHAT MOVES YOUR NUMBERS'), findsOneWidget);
       // v3: the charts, zones and load are one level down, under Trends.
       expect(find.text('Time in zones'), findsNothing);
       for (final s in [
-        'Trends',
-        'Workouts',
-        'Day timeline',
+        'All your numbers',
+        'Long trends',
         'Calendar',
         'Baselines',
+        'Blood tests',
       ]) {
         expect(find.text(s), findsOneWidget);
       }

@@ -21,31 +21,58 @@ void main() {
     await settle(t);
   }
 
-  testWidgets('You on Health: profile card, the four groups, no band', (
+  testWidgets('You on Health: profile, search, six categories, no band', (
     t,
   ) async {
     final db = (await t.runAsync(() => healthDb(nights: 20)))!;
     await show(t, db, const SettingsScreen());
     expect(find.byKey(const ValueKey('you-profile')), findsOneWidget);
-    for (final g in ['TRAINING', 'COACH', 'YOUR DATA']) {
+    expect(find.byKey(const ValueKey('you-search')), findsOneWidget);
+    for (final g in [
+      'You and goals',
+      'Training',
+      'Coach and reminders',
+      'Health data',
+      'Privacy and backups',
+      'Help and app',
+    ]) {
       expect(find.text(g), findsOneWidget, reason: g);
     }
-    for (final r in [
-      'Goal',
-      'Your focus',
-      'Seasons',
-      'Notifications and quiet hours',
-      'Check-in questions',
-      'Background sync',
-      'Check-ups',
-      'Appearance',
-    ]) {
-      expect(find.text(r), findsOneWidget, reason: r);
+    // The rows live a level down, in their category's page.
+    expect(find.text('Week template'), findsNothing);
+    final pages = {
+      YouSection.goals: ['Goal', 'Your focus', 'Seasons', 'Food targets'],
+      YouSection.training: ['Week template', 'Race time for paces', 'Pause'],
+      YouSection.coach: [
+        'Notifications and quiet hours',
+        'Check-in questions',
+        'Weather on Today',
+      ],
+      YouSection.data: ['Data source', 'Background sync', 'Check-ups'],
+      YouSection.privacy: ['Privacy and network calls', 'Backups', 'Export'],
+      YouSection.help: ['How Tempo works', 'Send feedback', 'Appearance'],
+    };
+    for (final e in pages.entries) {
+      await t.tap(find.byKey(ValueKey('you-cat-${e.key.name}')));
+      await settle(t);
+      expect(find.byKey(ValueKey('you-${e.key.name}')), findsOneWidget);
+      for (final r in e.value) {
+        expect(find.text(r), findsOneWidget, reason: r);
+      }
+      // Band settings only with the band.
+      expect(find.byKey(const ValueKey('you-band')), findsNothing);
+      Navigator.of(t.element(find.text(e.value.first))).pop();
+      await settle(t);
     }
-    // About you lives behind Edit; band settings only with the band.
-    expect(find.text('Max heart rate'), findsNothing);
-    expect(find.byKey(const ValueKey('you-band')), findsNothing);
-    expect(find.text('1 a day · Bedtime to wake'), findsOneWidget);
+    expect(find.text('1 a day · Bedtime to wake'), findsNothing);
+
+    // Search finds a row by name, wherever it lives.
+    await t.enterText(find.byKey(const ValueKey('you-search')), 'quiet');
+    await settle(t);
+    expect(find.text('Notifications and quiet hours'), findsOneWidget);
+    expect(find.text('Training'), findsNothing);
+    await t.enterText(find.byKey(const ValueKey('you-search')), '');
+    await settle(t);
 
     await t.tap(find.byKey(const ValueKey('you-profile')));
     await settle(t);
@@ -57,8 +84,9 @@ void main() {
 
   testWidgets('You with the band: Band settings is its own page', (t) async {
     final db = (await t.runAsync(() => seededDb(days: 20)))!;
-    await show(t, db, const SettingsScreen());
+    await show(t, db, const SettingsScreen(section: YouSection.data));
     expect(find.byKey(const ValueKey('you-band')), findsOneWidget);
+    expect(find.text('Re-pair or change band'), findsOneWidget);
     expect(find.text('Sleep detection'), findsNothing);
     await t.tap(find.byKey(const ValueKey('you-band')));
     await settle(t);

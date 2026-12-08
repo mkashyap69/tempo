@@ -27,6 +27,7 @@ import '../core/score_service.dart';
 import '../core/sync_service.dart';
 import '../core/today.dart';
 import '../core/weather.dart' show setWeather;
+import '../design/air.dart' show AirHeadline;
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -246,7 +247,18 @@ Future<void> redownloadHistory(BuildContext context, WidgetRef ref) async {
 }
 
 /// Which page of You: the main page, or one of its sub-pages.
-enum YouSection { main, about, band, developer }
+enum YouSection {
+  main,
+  about,
+  band,
+  developer,
+  goals,
+  training,
+  coach,
+  data,
+  privacy,
+  help,
+}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key, this.section = YouSection.main});
@@ -694,11 +706,645 @@ class SettingsScreen extends ConsumerWidget {
           ],
         );
       case YouSection.main:
+      case YouSection.goals:
+      case YouSection.training:
+      case YouSection.coach:
+      case YouSection.data:
+      case YouSection.privacy:
+      case YouSection.help:
         break;
     }
 
+    // You v2 (0.23.0): every row once, then six categories, each a page
+    // with its rows in small groups; search finds any row by name.
+    final all = <Widget>[
+      ListRow(
+        'What you’re here for',
+        sub: 'Shapes your workouts and how Tempo talks to you. Race goals are in Train → Goal.',
+        value: goalLabel(p.goal),
+        onTap: () async {
+          final g = await pickOption<sc.Goal>(
+            context,
+            title: 'What brings you to Tempo?',
+            options: sc.Goal.values,
+            label: goalLabel,
+            selected: p.goal,
+          );
+          if (g != null) await save(p.copyWith(goal: g));
+        },
+      ),
+      ListRow(
+        'Goal',
+        value: goal == null ? 'Not set' : goalTitle(goal),
+        onTap: () => openCoachAt(context, CoachTab.goal),
+      ),
+      ListRow(
+        'Your focus',
+        key: const ValueKey('you-focus'),
+        value: focus == null
+            ? 'Pick one'
+            : focus.done
+            ? 'time to review'
+            : 'day ${focus.day + 1} of ${focus.plan.lengthDays}',
+        onTap: () => push(
+          context,
+          focus == null ? const FocusPickScreen() : const FocusDetailScreen(),
+        ),
+      ),
+      ListRow(
+        'Seasons',
+        value: seasonWord(seasons),
+        onTap: () => push(
+          context,
+          seasons.isEmpty ? const BalanceScreen() : const SeasonsScreen(),
+        ),
+      ),
+      ListRow(
+        'Preferred workouts',
+        value:
+            [
+                  for (final s in sportOrder)
+                    if (p.likes.contains(s)) sportLabel(s).toLowerCase(),
+                ]
+                .join(', ')
+                .replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase()),
+        onTap: () async {
+          final next = await showTempoSheet<Profile>(
+            context,
+            builder: (ctx) => WorkoutsEditor(profile: p, sheet: true),
+          );
+          if (next != null) await save(next);
+        },
+      ),
+      ListRow(
+        'Daily step goal',
+        sub: p.stepGoal == null ? 'Default for your age' : null,
+        value: grouped(p.effectiveStepGoal),
+        onTap: () async {
+          final v = await editNumber(
+            context,
+            title: 'Daily step goal',
+            initial: p.effectiveStepGoal,
+            suffix: 'steps',
+            min: 1000,
+            max: 40000,
+            note:
+                'Tempo’s default is ${p.age >= 60 ? '6,000' : '8,000'} for your age. The steps tile and the journal’s “Step goal” use this.',
+          );
+          if (v == null) return;
+          final def = p.age >= 60 ? 6000 : 8000;
+          await save(p.copyWith(stepGoal: () => v == def ? null : v));
+        },
+      ),
+      ListRow(
+        'Availability',
+        value: '${p.days.length} days · up to ${p.maxMinutes} min',
+        onTap: () async {
+          final next = await showTempoSheet<Profile>(
+            context,
+            builder: (ctx) => AvailabilityEditor(profile: p, sheet: true),
+          );
+          if (next != null) await save(next);
+        },
+      ),
+      ListRow(
+        'Week template',
+        sub: 'Long day, lifting days, hard sessions, minutes per day',
+        value: templateSummary(p),
+        onTap: () async {
+          final next = await showTempoSheet<Profile>(
+            context,
+            builder: (ctx) => WeekTemplateEditor(profile: p),
+          );
+          if (next == null) return;
+          await save(next);
+          await CoachService(db).ensureWeek(DateTime.now(), rebuild: true);
+          ref.invalidate(todayProvider);
+          if (context.mounted) {
+            showTempoToast(context, 'This week is replanned from today');
+          }
+        },
+      ),
+      ListRow(
+        'Race time for paces',
+        sub: 'Paces for each zone on your runs',
+        value: raceTimeSummary(p),
+        onTap: () async {
+          final r = await pickRaceTime(context, p);
+          if (r == null) return;
+          await save(p.copyWith(paceRace: () => r.$2 == 0 ? null : r));
+          ref.invalidate(todayProvider);
+        },
+      ),
+      ListRow(
+        'Injury',
+        sub: 'Train around it: no running, or upper body only',
+        value: sc.limitName(limit),
+        onTap: () async {
+          final l = await pickLimit(context, limit);
+          if (l == null || l == limit) return;
+          await setLimit(db, l);
+          await CoachService(db).ensureWeek(DateTime.now(), rebuild: true);
+          ref.invalidate(todayProvider);
+          ref.invalidate(_limitProvider);
+          if (context.mounted) {
+            showTempoToast(
+              context,
+              l == sc.TrainingLimit.none
+                  ? 'Back to the full plan from today'
+                  : 'Plan changed from today: ${sc.limitName(l).toLowerCase()}',
+            );
+          }
+        },
+      ),
+      ListRow(
+        'Pause',
+        sub: pause == null
+            ? 'Ill or travelling? Baselines and the plan hold still.'
+            : 'Baselines and plan on hold',
+        value: pause == null
+            ? 'Off'
+            : '${pauseLabel(pause.reason)} since ${dm(pause.from)}',
+        onTap: () async {
+          final v = await pickOption<String>(
+            context,
+            title: 'Pause training',
+            options: ['ill', 'travel', if (pause != null) 'resume'],
+            label: (o) => switch (o) {
+              'ill' => 'Ill · rest, no plan changes',
+              'travel' => 'Travelling · jet lag and odd sleep',
+              _ => 'Resume · back to normal from today',
+            },
+            selected: pause?.reason.name,
+          );
+          if (v == null) return;
+          if (v == 'resume') {
+            await endPause(db);
+          } else {
+            await startPause(db, PauseReason.values.byName(v));
+          }
+          ref.invalidate(todayProvider);
+          if (context.mounted) {
+            showTempoToast(
+              context,
+              v == 'resume'
+                  ? 'Welcome back. Baselines pick up from today.'
+                  : 'Paused. Scores still show; baselines and the plan hold.',
+            );
+          }
+        },
+      ),
+      ListRow(
+        'Notifications and quiet hours',
+        key: const ValueKey('you-notifications'),
+        value: '$cap a day · ${quietLabel(quiet)}',
+        onTap: () => push(context, const CoachSettingsScreen()),
+      ),
+      ListRow(
+        'Morning call',
+        value: morning == 'off' ? 'Off' : clock12(parseHm(morning)!),
+        onTap: () async {
+          final opts = [
+            'off',
+            '06:00',
+            '06:30',
+            '07:00',
+            '07:30',
+            '08:00',
+            '08:30',
+            '09:00',
+          ];
+          final v = await pickOption<String>(
+            context,
+            title: 'Morning call',
+            options: opts,
+            label: (o) => o == 'off' ? 'Off' : clock12(parseHm(o)!),
+            selected: morning,
+          );
+          if (v == null) return;
+          if (v != 'off') {
+            await TempoNotifications.instance.requestPermission();
+          }
+          await db.putSetting(Keys.morningCall, v);
+          await rescheduleNotifications(db, await loadToday(db));
+        },
+      ),
+      ListRow(
+        'Bedtime nudge',
+        value: nudge == 'off' ? 'Off' : '$nudge min before target',
+        onTap: () async {
+          final v = await pickOption<String>(
+            context,
+            title: 'Bedtime nudge',
+            options: const ['off', '15', '30', '45', '60'],
+            label: (o) => o == 'off' ? 'Off' : '$o min before target',
+            selected: nudge,
+          );
+          if (v == null) return;
+          if (v != 'off') {
+            await TempoNotifications.instance.requestPermission();
+          }
+          await db.putSetting(Keys.bedtimeNudge, v);
+          await rescheduleNotifications(db, await loadToday(db));
+        },
+      ),
+      ListRow(
+        'Check-in questions',
+        value: asked == null ? null : '$asked questions',
+        onTap: () => push(context, const JournalCustomiseScreen()),
+      ),
+      ListRow(
+        'What Tempo uses',
+        sub: 'Every input behind the plan, and where it came from',
+        onTap: () => push(context, const WhatTempoUsesScreen()),
+      ),
+      ListRow(
+        'How Tempo plans',
+        sub: 'The rules behind every change to your plan',
+        onTap: () => push(context, const RulesScreen()),
+      ),
+      ListRow(
+        'Food targets',
+        sub: 'Protein and calories for your goal',
+        onTap: () => push(context, const FoodScreen()),
+      ),
+      ListRow(
+        'How Tempo works',
+        sub: 'Recovery, strain, load and the plan, in six short cards',
+        onTap: () => push(context, const LearnScreen()),
+      ),
+      ListRow(
+        'Data source',
+        value: !health && !paired ? 'Pair your band' : source.label,
+        onTap: () => push(
+          context,
+          !health && !paired
+              ? const PairingScreen()
+              : const DataSourcesScreen(),
+        ),
+      ),
+      ListRow(
+        'Sync health',
+        sub: 'Coverage, gaps and the sync log',
+        value: sync.problem != SyncProblem.none
+            ? 'needs a look'
+            : lastSync == null
+            ? 'not read yet'
+            : '${connected ? 'all good' : 'behind'} · ${clockOf(lastSync)}',
+        onTap: () => push(context, const DataHealthScreen()),
+      ),
+      if (!health)
+        ListRow(
+          'Band settings',
+          key: const ValueKey('you-band'),
+          value: info[Keys.battery] == null
+              ? p.wornOn.toLowerCase()
+              : '${p.wornOn.toLowerCase()} · ${info[Keys.battery]}%',
+          onTap: () =>
+              push(context, const SettingsScreen(section: YouSection.band)),
+        ),
+      ListRow(
+        'Background sync',
+        value: bgLast == null
+            ? 'no runs yet'
+            : 'last ran ${clockOf(bgLast.at)}',
+        onTap: () => push(context, const DataHealthScreen()),
+      ),
+      ListRow(
+        'Check-ups',
+        key: const ValueKey('you-checkups'),
+        value: due == 0 ? 'on track' : '$due due',
+        onTap: () => push(context, const CheckupsScreen()),
+      ),
+      ListRow(
+        'Privacy and network calls',
+        sub: health
+            ? 'No account, no cloud. Tempo reads ${source.label} and never writes back.'
+            : 'No account, no cloud. Your band key stays in the keychain.',
+        value: 'on device',
+        onTap: () => push(context, const PrivacyScreen()),
+      ),
+      ListRow(
+        'Backups',
+        value: backupSummary(ref.watch(settingProvider(Keys.lastBackup)).value),
+        onTap: () => push(context, const BackupsScreen()),
+      ),
+      ListRow(
+        'Export',
+        value: 'CSV or JSON',
+        onTap: () async {
+          final f = await pickOption<String>(
+            context,
+            title: 'Export all data',
+            options: const ['csv', 'json'],
+            label: (o) =>
+                o == 'csv' ? 'CSV · one file per table' : 'JSON · one file',
+          );
+          if (f == null) return;
+          final files = <XFile>[];
+          if (f == 'csv') {
+            final dir = await exportAll(db);
+            files.addAll([
+              for (final e in dir.listSync().whereType<File>())
+                XFile(e.path, mimeType: 'text/csv'),
+            ]);
+          } else {
+            files.add(
+              XFile(
+                (await exportAllJson(db)).path,
+                mimeType: 'application/json',
+              ),
+            );
+          }
+          await SharePlus.instance.share(
+            ShareParams(files: files, subject: 'Tempo export'),
+          );
+        },
+      ),
+      if (!health)
+        ListRow(
+          'Re-pair or change band',
+          onTap: () async {
+            final ok = await confirmSheet(
+              context,
+              title: 'Re-pair band?',
+              body: 'Removes the paired band and its auth key from this phone, then starts pairing. Your data stays.',
+              action: 'Continue',
+            );
+            if (!ok) return;
+            await KeyStore().clear();
+            await db.putSetting(deviceIdKey, '');
+            if (context.mounted) await push(context, const PairingScreen());
+          },
+        ),
+      ListRow(
+        'Appearance',
+        value: switch (mode) {
+          'system' => 'System',
+          'light' => 'Light',
+          _ => 'Dark',
+        },
+        onTap: () async {
+          final v = await pickOption<String>(
+            context,
+            title: 'Appearance',
+            options: const ['system', 'dark', 'light'],
+            label: (o) => switch (o) {
+              'system' => 'Follow the phone',
+              'light' => 'Light',
+              _ => 'Dark',
+            },
+            selected: mode,
+          );
+          if (v != null) await db.putSetting(Keys.theme, v);
+        },
+      ),
+      ListRow(
+        'Weather on Today',
+        sub:
+            'The sky over you behind Today. Sends only a rough '
+            'location (about 11 km) to Open-Meteo, at most every '
+            '3 hours. No health data.',
+        chevron: false,
+        trailing: TempoSwitch(
+          label: 'Weather on Today',
+          value: weatherOn,
+          onChanged: (v) async {
+            final on = await setWeather(db, v);
+            if (v && !on && context.mounted) {
+              showTempoToast(
+                context,
+                'Needs location access, in Settings → Tempo',
+              );
+            }
+          },
+        ),
+      ),
+      ListRow(
+        'Send feedback',
+        sub: 'A bug, a score that looks off, an idea',
+        onTap: () => push(context, const FeedbackScreen()),
+      ),
+      if (dev)
+        ListRow(
+          'Developer',
+          key: const ValueKey('you-developer'),
+          value: health ? 'Mi Band, logs' : 'band explorer, logs',
+          color: context.c.text2,
+          onTap: () => push(
+            context,
+            const SettingsScreen(section: YouSection.developer),
+          ),
+        ),
+      ListRow(
+        'Delete all data',
+        color: context.s.recLow,
+        onTap: () async {
+          final ok = await confirmSheet(
+            context,
+            title: 'Delete all data?',
+            body: 'Deletes every sample, score and workout on this phone. Backups in your backup folder are kept. Tempo closes; reopen it to start fresh.',
+            action: 'Delete everything',
+            danger: true,
+          );
+          if (!ok) return;
+          await KeyStore().clear();
+          await db.close();
+          await deleteDatabaseFiles();
+          if (!context.mounted) return;
+          // Android closes the app; iOS can't, so say what to do.
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (c) => PopScope(
+              canPop: false,
+              child: AlertDialog(
+                title: const Text('All data deleted'),
+                content: const Text(
+                  'Close Tempo from the app switcher and reopen it to start fresh.',
+                ),
+              ),
+            ),
+          );
+          await SystemNavigator.pop();
+        },
+      ),
+    ];
+    ListRow? row(String k) =>
+        all.whereType<ListRow>().where((x) => x.k == k).firstOrNull;
+    final s = context.s;
+    final aboutRow = ListRow(
+      'About you',
+      sub: 'Age, height, weight, max heart rate, zones, units',
+      value: '${p.age} · ${weight()}',
+      onTap: () =>
+          push(context, const SettingsScreen(section: YouSection.about)),
+    );
+    final cats = <_YouCategory>[
+      _YouCategory(
+        YouSection.goals,
+        'You and goals',
+        TempoIcons.profile,
+        s.recHigh,
+        [
+          goal == null ? goalLabel(p.goal) : goalTitle(goal),
+          '${grouped(p.effectiveStepGoal)} steps',
+        ].join(' · '),
+        [
+          ('You', [aboutRow]),
+          ('Goals', ['What you’re here for', 'Goal', 'Your focus', 'Seasons']),
+          ('Daily targets', ['Daily step goal', 'Food targets']),
+        ],
+      ),
+      _YouCategory(
+        YouSection.training,
+        'Training',
+        TempoIcons.run,
+        s.strain[2],
+        [
+          '${p.days.length} days a week',
+          if (limit != sc.TrainingLimit.none) sc.limitName(limit).toLowerCase(),
+          if (pause != null) 'paused',
+        ].join(' · '),
+        [
+          (
+            'Your week',
+            ['Preferred workouts', 'Availability', 'Week template'],
+          ),
+          ('Pace and limits', ['Race time for paces', 'Injury', 'Pause']),
+        ],
+      ),
+      _YouCategory(
+        YouSection.coach,
+        'Coach and reminders',
+        TempoIcons.bell,
+        s.recMid,
+        [
+          if (morning != 'off') 'Morning call ${clock12(parseHm(morning)!)}',
+          '$cap a day',
+        ].join(' · '),
+        [
+          (
+            'Notifications',
+            ['Notifications and quiet hours', 'Morning call', 'Bedtime nudge'],
+          ),
+          ('Check-ins and Today', ['Check-in questions', 'Weather on Today']),
+        ],
+      ),
+      _YouCategory(
+        YouSection.data,
+        'Health data',
+        TempoIcons.sync,
+        s.sleepChannel,
+        sync.problem != SyncProblem.none
+            ? 'Sync needs a look'
+            : !health && !paired
+            ? 'Pair your band'
+            : lastSync == null
+            ? '${source.label} · not read yet'
+            : '${source.label} · read ${clockOf(lastSync)}',
+        [
+          (
+            'Source',
+            ['Data source', 'Sync health', 'Background sync', 'Band settings'],
+          ),
+          ('Check-ups', ['Check-ups']),
+          ('Band', ['Re-pair or change band']),
+        ],
+      ),
+      _YouCategory(
+        YouSection.privacy,
+        'Privacy and backups',
+        TempoIcons.private,
+        s.recHigh,
+        'On this phone · backup ${backupSummary(ref.watch(settingProvider(Keys.lastBackup)).value).toLowerCase()}',
+        [
+          ('Privacy', ['Privacy and network calls']),
+          ('Your copy', ['Backups', 'Export']),
+          ('Start over', ['Delete all data']),
+        ],
+      ),
+      _YouCategory(
+        YouSection.help,
+        'Help and app',
+        TempoIcons.info,
+        c.text2,
+        'How Tempo works, feedback, appearance',
+        [
+          (
+            'How Tempo works',
+            ['How Tempo works', 'What Tempo uses', 'How Tempo plans'],
+          ),
+          ('Help', ['Send feedback']),
+          ('App', ['Appearance']),
+        ],
+      ),
+    ];
+
+    List<Widget> groups(_YouCategory cat) => [
+      for (final (title, rows) in cat.groups)
+        if ([
+              for (final r in rows)
+                if (r is ListRow) r else ?row(r as String),
+            ]
+            case final list when list.isNotEmpty)
+          group(title, list),
+    ];
+    int count(_YouCategory cat) => [
+      for (final (_, rows) in cat.groups)
+        for (final r in rows)
+          if (r is ListRow || row(r as String) != null) r,
+    ].length;
+
+    final open = cats.where((x) => x.section == section).firstOrNull;
+    if (open != null) {
+      return TempoPage(
+        key: ValueKey('you-${section.name}'),
+        gap: 18,
+        heroCount: 2,
+        skyTint: open.color,
+        children: [
+          DetailHeader(title: open.title),
+          AirHeadline(
+            overline: 'You · ${count(open)} settings',
+            value: open.title,
+            big: false,
+            line: open.sub,
+            color: open.color,
+          ),
+          ...groups(open),
+        ],
+      );
+    }
+
+    // What needs a look, most pressing first.
+    final (String, String, YouSection)? attention =
+        sync.problem != SyncProblem.none
+        ? ('Sync needs a look', 'Open Health data', YouSection.data)
+        : pause != null
+        ? (
+            'Training is paused',
+            '${pauseLabel(pause.reason)} since ${dm(pause.from)}',
+            YouSection.training,
+          )
+        : limit != sc.TrainingLimit.none
+        ? ('Injury mode is on', sc.limitName(limit), YouSection.training)
+        : due > 0
+        ? (
+            '$due check-up${due == 1 ? '' : 's'} due',
+            'Retests keep Tempo Age honest',
+            YouSection.data,
+          )
+        : null;
+
+    final searchable = [
+      aboutRow,
+      for (final w in all)
+        if (w is ListRow && w.k != 'Developer') w,
+    ];
     return TempoPage(
-      gap: 22,
+      key: const ValueKey('you-v2'),
+      gap: 16,
       bottom: 100,
       heroCount: 2, // Tempo Air: you and your source on the sky
       children: [
@@ -722,475 +1368,255 @@ class SettingsScreen extends ConsumerWidget {
           onEdit: () =>
               push(context, const SettingsScreen(section: YouSection.about)),
         ),
-        group('Training', [
-          ListRow(
-            'What you’re here for',
-            sub: 'Shapes your workouts and how Tempo talks to you. Race goals are in Train → Goal.',
-            value: goalLabel(p.goal),
-            onTap: () async {
-              final g = await pickOption<sc.Goal>(
-                context,
-                title: 'What brings you to Tempo?',
-                options: sc.Goal.values,
-                label: goalLabel,
-                selected: p.goal,
-              );
-              if (g != null) await save(p.copyWith(goal: g));
-            },
-          ),
-          ListRow(
-            'Goal',
-            value: goal == null ? 'Not set' : goalTitle(goal),
-            onTap: () => openCoachAt(context, CoachTab.goal),
-          ),
-          ListRow(
-            'Your focus',
-            key: const ValueKey('you-focus'),
-            value: focus == null
-                ? 'Pick one'
-                : focus.done
-                ? 'time to review'
-                : 'day ${focus.day + 1} of ${focus.plan.lengthDays}',
-            onTap: () => push(
-              context,
-              focus == null
-                  ? const FocusPickScreen()
-                  : const FocusDetailScreen(),
-            ),
-          ),
-          ListRow(
-            'Seasons',
-            value: seasonWord(seasons),
-            onTap: () => push(
-              context,
-              seasons.isEmpty ? const BalanceScreen() : const SeasonsScreen(),
-            ),
-          ),
-          ListRow(
-            'Preferred workouts',
-            value:
-                [
-                      for (final s in sportOrder)
-                        if (p.likes.contains(s)) sportLabel(s).toLowerCase(),
-                    ]
-                    .join(', ')
-                    .replaceFirstMapped(
-                      RegExp('^.'),
-                      (m) => m[0]!.toUpperCase(),
-                    ),
-            onTap: () async {
-              final next = await showTempoSheet<Profile>(
-                context,
-                builder: (ctx) => WorkoutsEditor(profile: p, sheet: true),
-              );
-              if (next != null) await save(next);
-            },
-          ),
-          ListRow(
-            'Daily step goal',
-            sub: p.stepGoal == null ? 'Default for your age' : null,
-            value: grouped(p.effectiveStepGoal),
-            onTap: () async {
-              final v = await editNumber(
-                context,
-                title: 'Daily step goal',
-                initial: p.effectiveStepGoal,
-                suffix: 'steps',
-                min: 1000,
-                max: 40000,
-                note:
-                    'Tempo’s default is ${p.age >= 60 ? '6,000' : '8,000'} for your age. The steps tile and the journal’s “Step goal” use this.',
-              );
-              if (v == null) return;
-              final def = p.age >= 60 ? 6000 : 8000;
-              await save(p.copyWith(stepGoal: () => v == def ? null : v));
-            },
-          ),
-          ListRow(
-            'Availability',
-            value: '${p.days.length} days · up to ${p.maxMinutes} min',
-            onTap: () async {
-              final next = await showTempoSheet<Profile>(
-                context,
-                builder: (ctx) => AvailabilityEditor(profile: p, sheet: true),
-              );
-              if (next != null) await save(next);
-            },
-          ),
-          ListRow(
-            'Week template',
-            sub: 'Long day, lifting days, hard sessions, minutes per day',
-            value: templateSummary(p),
-            onTap: () async {
-              final next = await showTempoSheet<Profile>(
-                context,
-                builder: (ctx) => WeekTemplateEditor(profile: p),
-              );
-              if (next == null) return;
-              await save(next);
-              await CoachService(db).ensureWeek(DateTime.now(), rebuild: true);
-              ref.invalidate(todayProvider);
-              if (context.mounted) {
-                showTempoToast(context, 'This week is replanned from today');
-              }
-            },
-          ),
-          ListRow(
-            'Race time for paces',
-            sub: 'Paces for each zone on your runs',
-            value: raceTimeSummary(p),
-            onTap: () async {
-              final r = await pickRaceTime(context, p);
-              if (r == null) return;
-              await save(p.copyWith(paceRace: () => r.$2 == 0 ? null : r));
-              ref.invalidate(todayProvider);
-            },
-          ),
-          ListRow(
-            'Injury',
-            sub: 'Train around it: no running, or upper body only',
-            value: sc.limitName(limit),
-            onTap: () async {
-              final l = await pickLimit(context, limit);
-              if (l == null || l == limit) return;
-              await setLimit(db, l);
-              await CoachService(db).ensureWeek(DateTime.now(), rebuild: true);
-              ref.invalidate(todayProvider);
-              ref.invalidate(_limitProvider);
-              if (context.mounted) {
-                showTempoToast(
-                  context,
-                  l == sc.TrainingLimit.none
-                      ? 'Back to the full plan from today'
-                      : 'Plan changed from today: ${sc.limitName(l).toLowerCase()}',
-                );
-              }
-            },
-          ),
-          ListRow(
-            'Pause',
-            sub: pause == null
-                ? 'Ill or travelling? Baselines and the plan hold still.'
-                : 'Baselines and plan on hold',
-            value: pause == null
-                ? 'Off'
-                : '${pauseLabel(pause.reason)} since ${dm(pause.from)}',
-            onTap: () async {
-              final v = await pickOption<String>(
-                context,
-                title: 'Pause training',
-                options: ['ill', 'travel', if (pause != null) 'resume'],
-                label: (o) => switch (o) {
-                  'ill' => 'Ill · rest, no plan changes',
-                  'travel' => 'Travelling · jet lag and odd sleep',
-                  _ => 'Resume · back to normal from today',
-                },
-                selected: pause?.reason.name,
-              );
-              if (v == null) return;
-              if (v == 'resume') {
-                await endPause(db);
-              } else {
-                await startPause(db, PauseReason.values.byName(v));
-              }
-              ref.invalidate(todayProvider);
-              if (context.mounted) {
-                showTempoToast(
-                  context,
-                  v == 'resume'
-                      ? 'Welcome back. Baselines pick up from today.'
-                      : 'Paused. Scores still show; baselines and the plan hold.',
-                );
-              }
-            },
-          ),
-        ]),
-        group('Coach', [
-          ListRow(
-            'Notifications and quiet hours',
-            key: const ValueKey('you-notifications'),
-            value: '$cap a day · ${quietLabel(quiet)}',
-            onTap: () => push(context, const CoachSettingsScreen()),
-          ),
-          ListRow(
-            'Morning call',
-            value: morning == 'off' ? 'Off' : clock12(parseHm(morning)!),
-            onTap: () async {
-              final opts = [
-                'off',
-                '06:00',
-                '06:30',
-                '07:00',
-                '07:30',
-                '08:00',
-                '08:30',
-                '09:00',
-              ];
-              final v = await pickOption<String>(
-                context,
-                title: 'Morning call',
-                options: opts,
-                label: (o) => o == 'off' ? 'Off' : clock12(parseHm(o)!),
-                selected: morning,
-              );
-              if (v == null) return;
-              if (v != 'off') {
-                await TempoNotifications.instance.requestPermission();
-              }
-              await db.putSetting(Keys.morningCall, v);
-              await rescheduleNotifications(db, await loadToday(db));
-            },
-          ),
-          ListRow(
-            'Bedtime nudge',
-            value: nudge == 'off' ? 'Off' : '$nudge min before target',
-            onTap: () async {
-              final v = await pickOption<String>(
-                context,
-                title: 'Bedtime nudge',
-                options: const ['off', '15', '30', '45', '60'],
-                label: (o) => o == 'off' ? 'Off' : '$o min before target',
-                selected: nudge,
-              );
-              if (v == null) return;
-              if (v != 'off') {
-                await TempoNotifications.instance.requestPermission();
-              }
-              await db.putSetting(Keys.bedtimeNudge, v);
-              await rescheduleNotifications(db, await loadToday(db));
-            },
-          ),
-          ListRow(
-            'Check-in questions',
-            value: asked == null ? null : '$asked questions',
-            onTap: () => push(context, const JournalCustomiseScreen()),
-          ),
-          ListRow(
-            'What Tempo uses',
-            sub: 'Every input behind the plan, and where it came from',
-            onTap: () => push(context, const WhatTempoUsesScreen()),
-          ),
-          ListRow(
-            'How Tempo plans',
-            sub: 'The rules behind every change to your plan',
-            onTap: () => push(context, const RulesScreen()),
-          ),
-          ListRow(
-            'Food targets',
-            sub: 'Protein and calories for your goal',
-            onTap: () => push(context, const FoodScreen()),
-          ),
-          ListRow(
-            'How Tempo works',
-            sub: 'Recovery, strain, load and the plan, in six short cards',
-            onTap: () => push(context, const LearnScreen()),
-          ),
-        ]),
-        group('Your data', [
-          ListRow(
-            'Data source',
-            value: !health && !paired ? 'Pair your band' : source.label,
-            onTap: () => push(
-              context,
-              !health && !paired
-                  ? const PairingScreen()
-                  : const DataSourcesScreen(),
-            ),
-          ),
-          ListRow(
-            'Sync health',
-            sub: 'Coverage, gaps and the sync log',
-            value: sync.problem != SyncProblem.none
-                ? 'needs a look'
-                : lastSync == null
-                ? 'not read yet'
-                : '${connected ? 'all good' : 'behind'} · ${clockOf(lastSync)}',
-            onTap: () => push(context, const DataHealthScreen()),
-          ),
-          if (!health)
-            ListRow(
-              'Band settings',
-              key: const ValueKey('you-band'),
-              value: info[Keys.battery] == null
-                  ? p.wornOn.toLowerCase()
-                  : '${p.wornOn.toLowerCase()} · ${info[Keys.battery]}%',
-              onTap: () =>
-                  push(context, const SettingsScreen(section: YouSection.band)),
-            ),
-          ListRow(
-            'Background sync',
-            value: bgLast == null
-                ? 'no runs yet'
-                : 'last ran ${clockOf(bgLast.at)}',
-            onTap: () => push(context, const DataHealthScreen()),
-          ),
-          ListRow(
-            'Check-ups',
-            key: const ValueKey('you-checkups'),
-            value: due == 0 ? 'on track' : '$due due',
-            onTap: () => push(context, const CheckupsScreen()),
-          ),
-          ListRow(
-            'Privacy and network calls',
-            sub: health
-                ? 'No account, no cloud. Tempo reads ${source.label} and never writes back.'
-                : 'No account, no cloud. Your band key stays in the keychain.',
-            value: 'on device',
-            onTap: () => push(context, const PrivacyScreen()),
-          ),
-          ListRow(
-            'Backups',
-            value: backupSummary(
-              ref.watch(settingProvider(Keys.lastBackup)).value,
-            ),
-            onTap: () => push(context, const BackupsScreen()),
-          ),
-          ListRow(
-            'Export',
-            value: 'CSV or JSON',
-            onTap: () async {
-              final f = await pickOption<String>(
-                context,
-                title: 'Export all data',
-                options: const ['csv', 'json'],
-                label: (o) =>
-                    o == 'csv' ? 'CSV · one file per table' : 'JSON · one file',
-              );
-              if (f == null) return;
-              final files = <XFile>[];
-              if (f == 'csv') {
-                final dir = await exportAll(db);
-                files.addAll([
-                  for (final e in dir.listSync().whereType<File>())
-                    XFile(e.path, mimeType: 'text/csv'),
-                ]);
-              } else {
-                files.add(
-                  XFile(
-                    (await exportAllJson(db)).path,
-                    mimeType: 'application/json',
-                  ),
-                );
-              }
-              await SharePlus.instance.share(
-                ShareParams(files: files, subject: 'Tempo export'),
-              );
-            },
-          ),
-          if (!health)
-            ListRow(
-              'Re-pair or change band',
-              onTap: () async {
-                final ok = await confirmSheet(
-                  context,
-                  title: 'Re-pair band?',
-                  body: 'Removes the paired band and its auth key from this phone, then starts pairing. Your data stays.',
-                  action: 'Continue',
-                );
-                if (!ok) return;
-                await KeyStore().clear();
-                await db.putSetting(deviceIdKey, '');
-                if (context.mounted) await push(context, const PairingScreen());
-              },
-            ),
-        ]),
-        CardList(
-          children: [
-            ListRow(
-              'Appearance',
-              value: switch (mode) {
-                'system' => 'System',
-                'light' => 'Light',
-                _ => 'Dark',
-              },
-              onTap: () async {
-                final v = await pickOption<String>(
-                  context,
-                  title: 'Appearance',
-                  options: const ['system', 'dark', 'light'],
-                  label: (o) => switch (o) {
-                    'system' => 'Follow the phone',
-                    'light' => 'Light',
-                    _ => 'Dark',
-                  },
-                  selected: mode,
-                );
-                if (v != null) await db.putSetting(Keys.theme, v);
-              },
-            ),
-            ListRow(
-              'Weather on Today',
-              sub:
-                  'The sky over you behind Today. Sends only a rough '
-                  'location (about 11 km) to Open-Meteo, at most every '
-                  '3 hours. No health data.',
-              chevron: false,
-              trailing: TempoSwitch(
-                label: 'Weather on Today',
-                value: weatherOn,
-                onChanged: (v) async {
-                  final on = await setWeather(db, v);
-                  if (v && !on && context.mounted) {
-                    showTempoToast(
-                      context,
-                      'Needs location access, in Settings → Tempo',
-                    );
-                  }
-                },
-              ),
-            ),
-            ListRow(
-              'Send feedback',
-              sub: 'A bug, a score that looks off, an idea',
-              onTap: () => push(context, const FeedbackScreen()),
-            ),
-            if (dev)
-              ListRow(
-                'Developer',
-                key: const ValueKey('you-developer'),
-                value: health ? 'Mi Band, logs' : 'band explorer, logs',
-                color: context.c.text2,
-                onTap: () => push(
-                  context,
-                  const SettingsScreen(section: YouSection.developer),
+        _YouSearch(
+          rows: searchable,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (attention != null) ...[
+                _Attention(
+                  title: attention.$1,
+                  sub: attention.$2,
+                  onTap: () =>
+                      push(context, SettingsScreen(section: attention.$3)),
                 ),
-              ),
-            ListRow(
-              'Delete all data',
-              color: context.s.recLow,
-              onTap: () async {
-                final ok = await confirmSheet(
-                  context,
-                  title: 'Delete all data?',
-                  body: 'Deletes every sample, score and workout on this phone. Backups in your backup folder are kept. Tempo closes; reopen it to start fresh.',
-                  action: 'Delete everything',
-                  danger: true,
-                );
-                if (!ok) return;
-                await KeyStore().clear();
-                await db.close();
-                await deleteDatabaseFiles();
-                if (!context.mounted) return;
-                // Android closes the app; iOS can't, so say what to do.
-                showDialog<void>(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (c) => PopScope(
-                    canPop: false,
-                    child: AlertDialog(
-                      title: const Text('All data deleted'),
-                      content: const Text(
-                        'Close Tempo from the app switcher and reopen it to start fresh.',
-                      ),
+                const SizedBox(height: 12),
+              ],
+              CardList(
+                children: [
+                  for (final (i, cat) in cats.indexed) ...[
+                    if (i > 0) const Hair(),
+                    _CategoryRow(
+                      cat: cat,
+                      count: count(cat),
+                      onTap: () =>
+                          push(context, SettingsScreen(section: cat.section)),
                     ),
-                  ),
-                );
-                await SystemNavigator.pop();
-              },
-            ),
-          ],
+                  ],
+                ],
+              ),
+              if (row('Developer') case final d?) ...[
+                const SizedBox(height: 12),
+                CardList(children: [d]),
+              ],
+            ],
+          ),
         ),
         _VersionLine(dev: dev),
+      ],
+    );
+  }
+}
+
+/// One of You's six categories: a page of small groups of rows, named
+/// by their titles (or a row itself).
+final class _YouCategory {
+  const _YouCategory(
+    this.section,
+    this.title,
+    this.icon,
+    this.color,
+    this.sub,
+    this.groups,
+  );
+  final YouSection section;
+  final String title, icon, sub;
+  final Color color;
+  final List<(String, List<Object>)> groups;
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.cat,
+    required this.count,
+    required this.onTap,
+  });
+  final _YouCategory cat;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Pressable(
+      key: ValueKey('you-cat-${cat.section.name}'),
+      label: cat.title,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: cat.color.withValues(alpha: .15),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Center(
+                child: TempoIcon(cat.icon, size: 18, color: cat.color),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(cat.title, style: TempoType.label.c(c.text1)),
+                  Text(
+                    cat.sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TempoType.caption.c(c.text2).tnum,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text('$count', style: TempoType.caption.c(c.text3).tnum),
+            const SizedBox(width: 6),
+            TempoIcon(TempoIcons.chevron, size: 14, color: c.text3),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The one thing on You that needs a look.
+class _Attention extends StatelessWidget {
+  const _Attention({
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+  final String title, sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, s = context.s;
+    return Pressable(
+      key: const ValueKey('you-attention'),
+      label: title,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: s.recMid.withValues(alpha: .12),
+          border: Border.all(color: s.recMid.withValues(alpha: .35)),
+          borderRadius: BorderRadius.circular(TempoRadii.lg),
+        ),
+        child: Row(
+          children: [
+            TempoIcon(TempoIcons.alert, size: 18, color: s.recMid),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TempoType.label.c(c.text1)),
+                  Text(sub, style: TempoType.caption.c(c.text2)),
+                ],
+              ),
+            ),
+            Text('Review', style: TempoType.bodyS.c(c.text1)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Search over every You row; with an empty query, [child].
+class _YouSearch extends StatefulWidget {
+  const _YouSearch({required this.rows, required this.child});
+  final List<ListRow> rows;
+  final Widget child;
+  @override
+  State<_YouSearch> createState() => _YouSearchState();
+}
+
+class _YouSearchState extends State<_YouSearch> {
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final q = _q.text.trim().toLowerCase();
+    final hits = q.isEmpty
+        ? const <ListRow>[]
+        : [
+            for (final r in widget.rows)
+              if (r.k.toLowerCase().contains(q) ||
+                  (r.sub?.toLowerCase().contains(q) ?? false))
+                r,
+          ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: c.surface1,
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            children: [
+              TempoIcon(TempoIcons.search, size: 18, color: c.text2),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('you-search'),
+                  controller: _q,
+                  onChanged: (_) => setState(() {}),
+                  style: TempoType.body.c(c.text1),
+                  cursorColor: c.text1,
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    hintText: 'Search settings',
+                    hintStyle: TempoType.body.c(c.text3),
+                  ),
+                ),
+              ),
+              if (q.isNotEmpty)
+                Pressable(
+                  label: 'Clear search',
+                  onTap: () => setState(_q.clear),
+                  child: TempoIcon(TempoIcons.close, size: 16, color: c.text2),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (q.isEmpty)
+          widget.child
+        else if (hits.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              'Nothing called “${_q.text.trim()}”.',
+              style: TempoType.bodyS.c(c.text2),
+            ),
+          )
+        else
+          CardList(
+            children: [
+              for (final (i, r) in hits.indexed) ...[
+                if (i > 0) const Hair(),
+                r,
+              ],
+            ],
+          ),
       ],
     );
   }

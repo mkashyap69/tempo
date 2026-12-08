@@ -4,18 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
-import 'body_check.dart';
-import 'balance.dart' show BalanceScreen;
-import 'checkups.dart' show CheckupsScreen, checkupsProvider;
-import '../core/checkups.dart' show dueCount;
-import 'focus.dart' show FocusCard;
-import 'health_v3.dart' show HealthTiles;
-import 'highlight.dart' show LastTimeCard, DiscoveriesSection;
-import 'today_tiles.dart' show TodayTiles;
-import 'sleep_type.dart' show SleepPlanRow;
-import 'today_more.dart' show MomentCard;
+import 'health_v2.dart' show HealthHome;
 import '../core/coach_service.dart';
-import '../core/today.dart' show TodayData;
 import '../core/data_source.dart';
 import '../core/body.dart' show loadWeights;
 import '../core/format.dart';
@@ -30,7 +20,6 @@ import 'baselines.dart';
 import 'calendar.dart';
 import 'coach.dart' show CardioLoadCard;
 import 'day_timeline.dart';
-import 'longevity.dart' show TempoAgeSummary;
 import 'nav.dart';
 import 'night_detail.dart';
 import 'recovery.dart';
@@ -39,7 +28,6 @@ import 'strain.dart';
 import 'stress.dart';
 import 'today_charts.dart'
     show LoadGaugeCard, WeekRecoveryStrain, ZoneDonutCard;
-import 'weekly_review.dart';
 import 'workouts.dart';
 
 /// One value per day for each metric, oldest first; null = no data.
@@ -367,7 +355,7 @@ class _TrendsState extends ConsumerState<TrendsScreen> {
     final data = ref.watch(trendsProvider(_range)).value;
     final today = ref.watch(todayProvider).value;
     final debt = today?.debt;
-    if (widget.tab) return _health(context, today);
+    if (widget.tab) return const HealthHome();
     return TempoPage(
       gap: 18,
       bottom: widget.tab ? 100 : 48,
@@ -495,130 +483,6 @@ class _TrendsState extends ConsumerState<TrendsScreen> {
           },
         ),
       ],
-    );
-  }
-}
-
-/// The week so far (or, on Monday, last week) in one card: opens the
-/// week in review.
-/// v3 Health tab (canvas "Health"): am I healthy, and what moves it?
-/// Body check, then Tempo Age, sleep, the numbers at a glance and what
-/// moves them; the charts are one level down.
-extension on _TrendsState {
-  Widget _health(BuildContext context, TodayData? today) {
-    final c = context.c;
-    final dueN = dueCount(ref.watch(checkupsProvider).value ?? const []);
-    return TempoPage(
-      gap: 14,
-      bottom: 100,
-      heroCount: 2,
-      children: [
-        SizedBox(
-          height: 44,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Health', style: TempoType.pageTitle.c(c.text1)),
-          ),
-        ),
-        // Tempo Air: Tempo Age on the sky, then the body check.
-        const TempoAgeSummary(),
-        const BodyCheckCard(),
-        // 0.15.0: your 90-day focus, or a card to pick one.
-        const FocusCard(offer: true),
-        const MomentCard(),
-        // v3 (canvas "Health"): sleep, fitness, weight and blood.
-        const HealthTiles(),
-        const SleepPlanRow(),
-        const DiscoveriesSection(),
-        const LastTimeCard(),
-        // Your own pick of numbers, under the canvas's four.
-        const TodayTiles(),
-        const _WeekCard(),
-        Section(
-          title: 'More',
-          child: CardList(
-            children: [
-              ListRow(
-                'Check-ups',
-                sub: 'Retests every 3 months: run, blood, strength',
-                value: dueN == 0 ? null : '$dueN due',
-                onTap: () => push(context, const CheckupsScreen()),
-              ),
-              ListRow(
-                'Balance check',
-                sub: 'Five kinds of fitness, and seasons for the weakest',
-                onTap: () => push(context, const BalanceScreen()),
-              ),
-              ListRow(
-                'Trends',
-                sub: 'Every number over 7 days to a year, with your week',
-                onTap: () => push(context, const TrendsScreen()),
-              ),
-              ListRow(
-                'Workouts',
-                onTap: () => push(context, const WorkoutsScreen()),
-              ),
-              ListRow(
-                'Day timeline',
-                onTap: () => push(context, const DayTimelineScreen()),
-              ),
-              ListRow(
-                'Calendar',
-                onTap: () => push(context, const CalendarScreen()),
-              ),
-              ListRow(
-                'Baselines',
-                onTap: () => push(context, const BaselinesScreen()),
-              ),
-              ListRow(
-                'Stress',
-                onTap: () => push(context, const StressScreen()),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _WeekCard extends ConsumerWidget {
-  const _WeekCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final mon = reviewMonday(now);
-    final r = ref.watch(weekReviewProvider(st.dateKey(mon))).value;
-    final c = context.c;
-    return TempoCard(
-      label: 'Week in review',
-      onTap: () => push(context, WeeklyReviewScreen(monday: mon)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Overline(
-                  now.weekday == DateTime.monday ? 'Last week' : 'This week',
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  r?.headline ?? 'Week in review',
-                  style: TempoType.titleM.c(c.text1),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Planned vs done, health minimums, Tempo Age',
-                  style: TempoType.bodyS.c(c.text2),
-                ),
-              ],
-            ),
-          ),
-          TempoIcon(TempoIcons.chevron, size: 18, color: c.text3, stroke: 2),
-        ],
-      ),
     );
   }
 }
