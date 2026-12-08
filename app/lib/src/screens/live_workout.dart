@@ -157,9 +157,10 @@ class _Classic extends ConsumerWidget {
           height: top + 56,
           child: Row(
             children: [
-              TempoIconButton(
+              GlassIconButton(
                 TempoIcons.down,
                 label: 'Minimise',
+                size: 40,
                 onTap: () => Navigator.of(context).maybePop(),
               ),
               Expanded(
@@ -205,9 +206,11 @@ class _Classic extends ConsumerWidget {
                     else
                       Container(
                         clipBehavior: Clip.antiAlias,
+                        // Tempo Air: frosted over the sky behind the session.
                         decoration: BoxDecoration(
-                          color: c.surface1,
+                          color: c.surface1.withValues(alpha: .62),
                           borderRadius: BorderRadius.circular(TempoRadii.xl),
+                          border: Border.all(color: c.line),
                         ),
                         child: Column(
                           children: [
@@ -1816,20 +1819,6 @@ class _PauseButton extends StatelessWidget {
 }
 
 /// A white 44 px circle for buttons floating over the route.
-class _Float extends StatelessWidget {
-  const _Float({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: context.c.surface1,
-      shape: BoxShape.circle,
-      boxShadow: context.c.shadowFloat,
-    ),
-    child: child,
-  );
-}
-
 /// Walks and runs: the route fills the top, a sheet with the numbers sits
 /// over it (drag it down to see more of the route), controls stay pinned.
 class _OnFoot extends StatelessWidget {
@@ -1857,6 +1846,7 @@ class _OnFoot extends StatelessWidget {
             _ => 'Your route draws here once you’ve covered a few metres.',
           };
     final unit = s.metric ? 'km' : 'mi';
+    final air = airTheme(dark: c.dark).extension<TempoColors>()!;
     final title = guided
         ? '${s.plan!.title} · ${mmss(s.elapsed)}'
         : '${run ? 'Run' : 'Walk'} · ${mmss(s.elapsed)}';
@@ -1868,36 +1858,50 @@ class _OnFoot extends StatelessWidget {
               final mapBottom = box.maxHeight * (1 - sheet);
               return Stack(
                 children: [
-                  Positioned.fill(child: ColoredBox(color: c.surface2)),
-                  Positioned(
-                    left: 28,
-                    right: 28,
-                    top: top + 68,
-                    height: math.max(40, mapBottom - top - 68 - 20),
-                    child: drawn
-                        ? CustomPaint(
-                            painter: RoutePainter(
-                              route: s.route,
-                              line: sc0.strain[2],
-                              start: c.text3,
-                              grid: c.line,
-                              width: 5,
-                              casing: c.surface1,
-                              frame: false,
-                            ),
-                          )
-                        : Center(
-                            child: Text(
-                              mapNote!,
-                              textAlign: TextAlign.center,
-                              style: TempoType.bodyS.c(c.text2),
-                            ),
-                          ),
+                  // Tempo Air: the session runs on the sky, warmed by the
+                  // zone; what sits on it uses the sky's ink.
+                  Positioned.fill(
+                    child: AirSky(
+                      height: null,
+                      fade: false,
+                      tint: s.zone == 0 ? sc0.strain[2] : sc0.zoneColor(s.zone),
+                    ),
                   ),
-                  Positioned(
-                    left: 16,
-                    bottom: box.maxHeight * sheet + 12,
-                    child: GpsChip(s: s),
+                  Theme(
+                    data: airTheme(dark: c.dark),
+                    child: Positioned(
+                      left: 28,
+                      right: 28,
+                      top: top + 68,
+                      height: math.max(40, mapBottom - top - 68 - 20),
+                      child: drawn
+                          ? CustomPaint(
+                              painter: RoutePainter(
+                                route: s.route,
+                                line: sc0.strain[2],
+                                start: air.text3,
+                                grid: air.line,
+                                width: 5,
+                                casing: air.surface2,
+                                frame: false,
+                              ),
+                            )
+                          : Center(
+                              child: Text(
+                                mapNote!,
+                                textAlign: TextAlign.center,
+                                style: TempoType.bodyS.c(air.text2),
+                              ),
+                            ),
+                    ),
+                  ),
+                  Theme(
+                    data: airTheme(dark: c.dark),
+                    child: Positioned(
+                      left: 16,
+                      bottom: box.maxHeight * sheet + 12,
+                      child: GpsChip(s: s),
+                    ),
                   ),
                   Positioned(
                     left: 16,
@@ -1905,37 +1909,35 @@ class _OnFoot extends StatelessWidget {
                     top: top + 12,
                     child: Row(
                       children: [
-                        _Float(
-                          child: TempoIconButton(
-                            TempoIcons.down,
-                            label: 'Minimise',
-                            onTap: () => Navigator.of(context).maybePop(),
-                          ),
+                        GlassIconButton(
+                          TempoIcons.down,
+                          label: 'Minimise',
+                          onTap: () => Navigator.of(context).maybePop(),
                         ),
                         Expanded(
                           child: Center(
-                            child: Container(
+                            child: Glass(
+                              radius: TempoRadii.pill,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.surface1,
-                                borderRadius: BorderRadius.circular(
-                                  TempoRadii.pill,
-                                ),
-                                boxShadow: c.shadowFloat,
                               ),
                               child: Text(
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TempoType.label.c(c.text1).tnum,
+                                style: TempoType.label.c(air.text1).tnum,
                               ),
                             ),
                           ),
                         ),
-                        _Float(child: _BandStatus(s: s)),
+                        Theme(
+                          data: airTheme(dark: c.dark),
+                          child: Glass(
+                            shape: BoxShape.circle,
+                            child: _BandStatus(s: s),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -2729,19 +2731,21 @@ class _StrengthStrip extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(10, top + 8, 10, 0),
       child: Row(
         children: [
-          TempoIconButton(
+          GlassIconButton(
             TempoIcons.down,
             label: 'Minimise',
+            size: 40,
             onTap: () => Navigator.of(context).maybePop(),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
           Expanded(
             child: Container(
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: c.surface1,
+                color: c.surface1.withValues(alpha: .62),
                 borderRadius: BorderRadius.circular(TempoRadii.pill),
+                border: Border.all(color: c.line),
               ),
               child: Row(
                 children: [
