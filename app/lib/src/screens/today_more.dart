@@ -5,7 +5,6 @@ import 'package:store/store.dart' as st;
 
 import '../core/coach_notifier.dart';
 import '../core/coach_service.dart' show dayOf;
-import '../core/format.dart';
 import '../core/profile.dart' show Keys;
 import '../core/today.dart';
 import '../design/components.dart';
@@ -16,6 +15,7 @@ import '../state/providers.dart';
 import 'day_timeline.dart';
 import 'nav.dart';
 import 'strain.dart' show ActivityRow;
+import 'today_air.dart' show AirTodayHero;
 import 'today_charts.dart';
 
 /// How many days back Today's arrows can go (Saturday, Sunday, today).
@@ -45,71 +45,44 @@ final todayAtProvider = FutureProvider.family<TodayData, String>((
   return loadToday(ref.watch(dbProvider), at: d.add(const Duration(hours: 23)));
 });
 
-/// ‹ › beside the title: step to an earlier day and back.
-class DayStepper extends ConsumerWidget {
-  const DayStepper({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final back = ref.watch(todayBackProvider);
-    final n = ref.read(todayBackProvider.notifier);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TempoIconButton(
-          TempoIcons.back,
-          label: 'Earlier day',
-          size: 18,
-          onTap: back >= todayBackMax
-              ? null
-              : () {
-                  TempoHaptics.selection();
-                  n.set(back + 1);
-                },
-        ),
-        TempoIconButton(
-          TempoIcons.chevron,
-          label: 'Later day',
-          size: 18,
-          onTap: back == 0
-              ? null
-              : () {
-                  TempoHaptics.selection();
-                  n.set(back - 1);
-                },
-        ),
-      ],
-    );
-  }
-}
-
-/// Today's page for an earlier day: the rings as they ended, the day's
-/// session and workouts, and the way to its timeline.
-List<Widget> pastDayChildren(BuildContext context, WidgetRef ref, int back) {
+/// Today's page for an earlier day, in the Air form: the day's call,
+/// rings and numbers on the sky (the hero), then the day's session and
+/// workouts and the way to its timeline in the sheet.
+(Widget, List<Widget>, Color?) pastDayPage(
+  BuildContext context,
+  WidgetRef ref,
+  int back,
+) {
   final c = context.c;
   final day = dayOf(DateTime.now()).subtract(Duration(days: back));
   final key = st.dateKey(day);
   final t = ref.watch(todayAtProvider(key)).value;
   final title = back == 1 ? 'Yesterday' : dayWeekday(day);
-  final header = ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 44),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Overline(dayLong(day)),
-              const SizedBox(height: 2),
-              Text(title, style: TempoType.titleM.c(c.text1)),
-            ],
-          ),
-        ),
-        const DayStepper(),
-      ],
+  if (t == null) {
+    return (
+      SizedBox(height: MediaQuery.paddingOf(context).top + 320),
+      const <Widget>[SizedBox(height: 240)],
+      null,
+    );
+  }
+  final noData = t.recovery == null && t.slept == null && t.strain == 0;
+  final hero = AirTodayHero(
+    t: t,
+    noData: false,
+    dim: noData,
+    health: false,
+    syncText: '',
+    past: back,
+    title: title,
+    // A key per day: the rings draw in again as the day changes.
+    rings: TodayRings(
+      key: ValueKey('past-$key'),
+      t: t,
+      noData: false,
+      past: true,
+      air: true,
     ),
   );
-  if (t == null) return [header, const SizedBox(height: 240)];
   final p = t.plan;
   final planLine = p == null || p.isRest
       ? 'Rest day'
@@ -123,55 +96,58 @@ List<Widget> pastDayChildren(BuildContext context, WidgetRef ref, int back) {
     sc.DayStatus.rest => 'Rest',
     _ => p == null || p.isRest ? 'Rest' : 'Not done',
   };
-  return [
-    header,
-    // A key per day: the rings draw in again as the day changes.
-    TodayRings(key: ValueKey('past-$key'), t: t, noData: false, past: true),
-    TempoCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Overline('The plan'),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(planLine, style: TempoType.label.c(c.text1)),
-              ),
-              Text(status, style: TempoType.caption.c(c.text2)),
-            ],
-          ),
-        ],
-      ),
-    ),
-    if (t.workouts.isNotEmpty)
-      Section(
-        title: 'Workouts',
-        child: CardList(
+  return (
+    hero,
+    <Widget>[
+      TempoCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, w) in t.workouts.indexed) ...[
-              if (i > 0) const Hair(),
-              ActivityRow(w: w),
-            ],
+            const Overline('The plan'),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(planLine, style: TempoType.label.c(c.text1)),
+                ),
+                Text(status, style: TempoType.caption.c(c.text2)),
+              ],
+            ),
           ],
         ),
       ),
-    CardList(
-      children: [
-        ListRow(
-          'The day, hour by hour',
-          sub: 'Heart rate, sleep, steps and workouts',
-          onTap: () => push(context, DayTimelineScreen(day: day)),
+      if (t.workouts.isNotEmpty)
+        Section(
+          title: 'Workouts',
+          child: CardList(
+            children: [
+              for (final (i, w) in t.workouts.indexed) ...[
+                if (i > 0) const Hair(),
+                ActivityRow(w: w),
+              ],
+            ],
+          ),
         ),
-      ],
-    ),
-    TempoButton(
-      'Back to today',
-      kind: ButtonKind.secondary,
-      expand: true,
-      onTap: () => ref.read(todayBackProvider.notifier).set(0),
-    ),
-  ];
+      CardList(
+        children: [
+          ListRow(
+            'The day, hour by hour',
+            sub: 'Heart rate, sleep, steps and workouts',
+            onTap: () => push(context, DayTimelineScreen(day: day)),
+          ),
+        ],
+      ),
+      TempoButton(
+        'Back to today',
+        kind: ButtonKind.secondary,
+        expand: true,
+        onTap: () => ref.read(todayBackProvider.notifier).set(0),
+      ),
+    ],
+    t.recovery == null || t.calibrating
+        ? null
+        : context.s.recoveryFor(t.recovery!),
+  );
 }
 
 String dayWeekday(DateTime d) => const [

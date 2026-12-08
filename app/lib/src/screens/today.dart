@@ -85,9 +85,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         sync.problem == SyncProblem.noPermission;
     final back = ref.watch(todayBackProvider);
     if (back > 0) {
+      final (hero, body, tint) = pastDayPage(context, ref, back);
       return TempoPage(
+        key: ValueKey('past-$back'),
+        gap: 14,
         bottom: 140,
-        children: pastDayChildren(context, ref, back),
+        hero: hero,
+        skyTint: tint,
+        children: body,
       );
     }
     final (hero, body) = TodayBody.build(

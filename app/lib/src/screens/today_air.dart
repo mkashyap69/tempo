@@ -19,7 +19,7 @@ import 'shared.dart';
 import 'sleep.dart';
 import 'strain.dart';
 import 'today_charts.dart';
-import 'today_more.dart' show todayBackProvider;
+import 'today_more.dart' show todayBackProvider, todayBackMax;
 
 class AirTodayHero extends ConsumerWidget {
   const AirTodayHero({
@@ -32,6 +32,8 @@ class AirTodayHero extends ConsumerWidget {
     required this.rings,
     this.onSync,
     this.onWhy,
+    this.past = 0,
+    this.title,
   });
   final TodayData t;
   final bool noData, dim, health;
@@ -40,6 +42,11 @@ class AirTodayHero extends ConsumerWidget {
   /// [TodayRings] in its air form, inside the mini-rings anchor.
   final Widget rings;
   final VoidCallback? onSync, onWhy;
+
+  /// Days back (0 = today). An earlier day shows its own title, ‹ › in
+  /// place of the sync chip, and its numbers don't open today's pages.
+  final int past;
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,7 +77,7 @@ class AirTodayHero extends ConsumerWidget {
               sub: sp == null ? null : '${sp.round()}%',
               icon: TempoIcons.sleep,
               color: s.sleepChannel,
-              onTap: () => push(context, const SleepScreen()),
+              onTap: past > 0 ? null : () => push(context, const SleepScreen()),
             ),
             if (hrv != null)
               GlassStat(
@@ -81,7 +88,9 @@ class AirTodayHero extends ConsumerWidget {
                     : '${hrv >= hrvBase ? '▲' : '▼'}${(hrv - hrvBase).abs().round()}',
                 icon: TempoIcons.heartRate,
                 color: s.recHigh,
-                onTap: () => push(context, const RecoveryScreen()),
+                onTap: past > 0
+                    ? null
+                    : () => push(context, const RecoveryScreen()),
               )
             else
               GlassStat(
@@ -90,13 +99,17 @@ class AirTodayHero extends ConsumerWidget {
                 sub: 'bpm',
                 icon: TempoIcons.heartRate,
                 color: s.recHigh,
-                onTap: () => push(context, const RecoveryScreen()),
+                onTap: past > 0
+                    ? null
+                    : () => push(context, const RecoveryScreen()),
               ),
             GlassStat(
               n1(t.strain),
               'STRAIN',
               sub: t.firstDay
                   ? null
+                  : past > 0
+                  ? '${tg.lo.round()}–${tg.hi.round()}'
                   : tg.cap
                   ? 'cap ${tg.hi.round()}'
                   : t.strain < tg.lo
@@ -104,7 +117,9 @@ class AirTodayHero extends ConsumerWidget {
                   : '${tg.lo.round()}–${tg.hi.round()}',
               icon: TempoIcons.zone,
               color: s.strain[2],
-              onTap: () => push(context, const StrainScreen()),
+              onTap: past > 0
+                  ? null
+                  : () => push(context, const StrainScreen()),
             ),
           ];
 
@@ -135,7 +150,7 @@ class AirTodayHero extends ConsumerWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            'Today',
+                            title ?? 'Today',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TempoType.titleM.c(context.c.text1),
@@ -151,7 +166,29 @@ class AirTodayHero extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (!noData) ...[
+              if (past > 0) ...[
+                GlassIconButton(
+                  TempoIcons.back,
+                  label: 'Earlier day',
+                  size: 36,
+                  onTap: past >= todayBackMax
+                      ? null
+                      : () {
+                          TempoHaptics.selection();
+                          ref.read(todayBackProvider.notifier).set(past + 1);
+                        },
+                ),
+                const SizedBox(width: 8),
+                GlassIconButton(
+                  TempoIcons.chevron,
+                  label: 'Later day',
+                  size: 36,
+                  onTap: () {
+                    TempoHaptics.selection();
+                    ref.read(todayBackProvider.notifier).set(past - 1);
+                  },
+                ),
+              ] else if (!noData) ...[
                 GlassIconButton(
                   TempoIcons.back,
                   label: 'Earlier day',
@@ -163,11 +200,12 @@ class AirTodayHero extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              GlassChip(
-                syncText,
-                icon: health ? TempoIcons.heartRate : TempoIcons.bandPill,
-                onTap: onSync,
-              ),
+              if (past == 0)
+                GlassChip(
+                  syncText,
+                  icon: health ? TempoIcons.heartRate : TempoIcons.bandPill,
+                  onTap: onSync,
+                ),
             ],
           ),
           const SizedBox(height: 22),
@@ -179,7 +217,7 @@ class AirTodayHero extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'TODAY’S CALL',
+                      past > 0 ? 'THE DAY’S CALL' : 'TODAY’S CALL',
                       style: TempoType.overline.c(
                         word == null
                             ? context.c.text3
@@ -202,7 +240,7 @@ class AirTodayHero extends ConsumerWidget {
                               : t.calibrating
                               ? 'Learning'
                               : '—',
-                          key: word != null
+                          key: word != null && past == 0
                               ? const ValueKey('call-word')
                               : null,
                           maxLines: 1,
