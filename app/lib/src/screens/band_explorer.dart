@@ -122,6 +122,7 @@ class _ExplorerState extends ConsumerState<BandExplorerScreen> {
     final c = context.c;
     final r = _report;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 16,
       bottom: 48,
       children: [

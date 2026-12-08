@@ -59,6 +59,7 @@ class BalanceScreen extends ConsumerWidget {
     if (scores == null) return Scaffold(backgroundColor: c.bg);
     final low = sc.lowestArea(scores);
     return TempoPage(
+      heroCount: 3, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Balance check', subtitle: 'Last 6 weeks'),
         const CoachLabel('Coach · balance check'),
@@ -224,6 +225,7 @@ class _SeasonsState extends ConsumerState<SeasonsScreen> {
     final week = sc.weekPlan(sc.prefsForSeason(_profile.prefs, cur.area));
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return TempoPage(
+      heroCount: 3, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Seasons'),
         const CoachLabel('Coach · your year'),

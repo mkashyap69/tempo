@@ -234,6 +234,7 @@ class MetricScreen extends ConsumerWidget {
       ),
     );
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         DetailHeader(title: signalName(signalKey)),
         Column(

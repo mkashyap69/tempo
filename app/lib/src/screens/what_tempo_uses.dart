@@ -34,6 +34,7 @@ class WhatTempoUsesScreen extends ConsumerWidget {
         )
         .length;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 22,
       children: [
         const DetailHeader(title: 'What Tempo uses'),
@@ -179,6 +180,7 @@ class RulesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 18,
       children: [
         const DetailHeader(title: 'How Tempo plans'),

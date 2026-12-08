@@ -22,6 +22,7 @@ class ScoreCheckScreen extends ConsumerWidget {
     final r = ref.watch(_scoreCheckProvider).value;
     String f(double v) => v.toStringAsFixed(1);
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 16,
       bottom: 48,
       children: [

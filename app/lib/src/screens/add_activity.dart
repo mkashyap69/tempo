@@ -84,6 +84,7 @@ class _AddState extends ConsumerState<AddActivityScreen> {
     final c = context.c;
     final est = sc.strainFromTrimp(sc.trimpFromRpe(_rpe, _minutes));
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 18,
       children: [
         const DetailHeader(title: 'Add an activity'),

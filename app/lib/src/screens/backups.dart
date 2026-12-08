@@ -207,6 +207,7 @@ class BackupsScreen extends ConsumerWidget {
     final last = DateTime.tryParse((lastRaw ?? '').split('|').first);
     final service = ref.read(backupServiceProvider);
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Backups'),
         Text(

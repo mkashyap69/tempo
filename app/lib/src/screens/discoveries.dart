@@ -46,6 +46,7 @@ class DiscoveriesScreen extends ConsumerWidget {
           ]);
 
     return TempoPage(
+      heroCount: 3, // Tempo Air: the lead on the sky
       children: [
         DetailHeader(
           title: 'Discoveries',

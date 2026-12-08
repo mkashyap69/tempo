@@ -156,6 +156,7 @@ class DataHealthScreen extends ConsumerWidget {
     if (h == null) return Scaffold(backgroundColor: c.bg);
     final lastOk = h.log.where((l) => l.result == 'ok').firstOrNull;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Data health'),
         TempoCard(

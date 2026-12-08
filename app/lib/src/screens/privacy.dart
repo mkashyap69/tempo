@@ -28,6 +28,7 @@ class PrivacyScreen extends ConsumerWidget {
     final counts = ref.watch(netCountsProvider).value;
     final total = counts?.values.fold<int>(0, (a, b) => a + b) ?? 0;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Privacy'),
         Text(

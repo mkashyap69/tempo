@@ -118,6 +118,7 @@ class DataSourcesScreen extends ConsumerWidget {
         : '$verb ${ago(DateTime.now().difference(t))}';
 
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Data source'),
         Text(

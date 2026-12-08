@@ -30,6 +30,7 @@ class PlanChangesScreen extends ConsumerWidget {
     final c = context.c;
     final rows = ref.watch(planChangesProvider).value;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Plan changes'),
         Text(

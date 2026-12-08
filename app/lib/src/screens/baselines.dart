@@ -37,6 +37,7 @@ class _BaselinesState extends ConsumerState<BaselinesScreen> {
     final rows = ref.watch(_baselineProvider(_days)).value;
     final c = context.c;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 18,
       children: [
         const DetailHeader(title: 'Your baselines'),

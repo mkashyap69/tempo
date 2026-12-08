@@ -173,6 +173,7 @@ class _FocusPickState extends ConsumerState<FocusPickScreen> {
     if (cands == null) return Scaffold(backgroundColor: c.bg);
     final pick = cands.isEmpty ? null : cands[_pick.clamp(0, cands.length - 1)];
     return TempoPage(
+      heroCount: 3, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Your focus'),
         const CoachLabel('Coach · your next 90 days'),
@@ -360,6 +361,7 @@ class _FocusDetailState extends ConsumerState<FocusDetailScreen> {
     final top = present.isEmpty ? 1.0 : present.reduce(math.max);
     final end = v.plan.start.add(Duration(days: v.plan.lengthDays));
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         DetailHeader(
           title: 'Your focus',

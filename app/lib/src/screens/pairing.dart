@@ -13,6 +13,7 @@ import '../core/packet_file_log.dart';
 import '../core/profile.dart';
 import '../core/score_service.dart';
 import '../core/sync_service.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -414,346 +415,373 @@ class _PairingState extends ConsumerState<PairingScreen>
       _ => <String>[],
     };
 
+    // Tempo Air: the steps on the hour's sky, as onboarding is.
     return Scaffold(
       backgroundColor: c.bg,
-      body: Column(
+      body: Stack(
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(10, top + 12, 10, 0),
-            child: SizedBox(
-              height: 44,
-              child: Row(
-                children: [
-                  TempoIconButton(
-                    TempoIcons.back,
-                    label: 'Back',
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'Pair your band',
-                        style: TempoType.label.c(c.text1),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 44,
-                    child: Text(
-                      stepNo,
-                      textAlign: TextAlign.center,
-                      style: TempoType.caption.c(c.text3).tnum,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              children: [
-                SizedBox(height: 200, child: Center(child: _art(context))),
-                const SizedBox(height: 24),
-                Text(title, style: TempoType.pageTitle.c(c.text1)),
-                const SizedBox(height: 8),
-                Text(body, style: TempoType.body.c(c.text2)),
-                const SizedBox(height: 24),
-                if (_step == PairStep.select) ...[
-                  for (final r in _found) ...[
-                    Pressable(
-                      selected: r == _pick,
-                      label: 'Mi Smart Band 6 ending in ${_tail(r)}',
-                      onTap: () => setState(() => _pick = r),
-                      child: AnimatedContainer(
-                        duration: TempoMotion.fast,
-                        constraints: const BoxConstraints(minHeight: 68),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.surface1,
-                          borderRadius: BorderRadius.circular(TempoRadii.lg),
-                          border: Border.all(
-                            color: r == _pick ? c.text1 : Colors.transparent,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    r.device.platformName.isEmpty
-                                        ? 'Mi Smart Band 6'
-                                        : r.device.platformName,
-                                    style: TempoType.label.copyWith(
-                                      fontSize: 15,
-                                      color: c.text1,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'ends in ${_tail(r)} · ${r.rssi > -70
-                                        ? 'strong'
-                                        : r.rssi > -85
-                                        ? 'fair'
-                                        : 'weak'} signal',
-                                    style: TempoType.caption.copyWith(
-                                      fontFamily: TempoType.mono,
-                                      color: c.text2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            _Signal(
-                              bars: r.rssi > -60
-                                  ? 4
-                                  : r.rssi > -70
-                                  ? 3
-                                  : r.rssi > -85
-                                  ? 2
-                                  : 1,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    'Check the last characters on the band: Settings › About.',
-                    style: TempoType.bodyS.c(c.text3),
-                  ),
-                ],
-                if (_step == PairStep.key) ...[
-                  TempoField(
-                    label: 'Auth key',
-                    controller: _key,
-                    mono: true,
-                    error:
-                        _hex.isNotEmpty &&
-                        !_keyOk &&
-                        (!_validChars || _hex.length > 32),
-                    onChanged: (_) => setState(() {}),
-                    trailing: TempoButton(
-                      'Paste',
-                      small: true,
-                      kind: ButtonKind.secondary,
-                      onTap: () async {
-                        final d = await Clipboard.getData(Clipboard.kTextPlain);
-                        if (d?.text == null) return;
-                        final h = d!.text!
-                            .replaceAll(RegExp(r'\s'), '')
-                            .replaceFirst(RegExp('^0[xX]'), '');
-                        _key.text = [
-                          for (var i = 0; i < h.length; i += 4)
-                            h.substring(i, (i + 4).clamp(0, h.length)),
-                        ].join(' ');
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _hex.isEmpty
-                        ? 'Spaces are ignored.'
-                        : _keyOk
-                        ? '✓ 32 hex characters — format looks right'
-                        : !_validChars
-                        ? '⚠ Keys use 0–9 and a–f only.'
-                        : '⚠ ${_hex.length} of 32 characters. Keys use 0–9 and a–f only.',
-                    style: TempoType.caption.c(
-                      _hex.isEmpty || _keyOk ? c.text2 : s.recLow,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
+          const AirSky(height: 560),
+          Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(10, top + 12, 10, 0),
+                child: SizedBox(
+                  height: 44,
+                  child: Row(
                     children: [
-                      for (var i = 0; i < 32; i++) ...[
-                        if (i > 0) const SizedBox(width: 3),
-                        Expanded(
-                          child: Container(
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: i < _hex.length.clamp(0, 32)
-                                  ? (_keyOk ? c.text1 : s.recLow)
-                                  : c.trackOff,
-                              borderRadius: BorderRadius.circular(1),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Pressable(
-                    onTap: () => _whereKey(context),
-                    child: SizedBox(
-                      height: 44,
-                      child: Row(
-                        children: [
-                          TempoIcon(TempoIcons.info, size: 18, color: c.text1),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Where do I find my key?',
+                      GlassIconButton(
+                        TempoIcons.back,
+                        label: 'Back',
+                        size: 40,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            'Pair your band',
                             style: TempoType.label.c(c.text1),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          stepNo,
+                          textAlign: TextAlign.center,
+                          style: TempoType.caption.c(c.text3).tnum,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-                if (_step == PairStep.authenticating ||
-                    _step == PairStep.writing)
-                  CardList(
-                    children: [
-                      for (final p in _prog)
-                        SizedBox(
-                          height: 48,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  children: [
+                    SizedBox(height: 200, child: Center(child: _art(context))),
+                    const SizedBox(height: 24),
+                    Text(title, style: TempoType.pageTitle.c(c.text1)),
+                    const SizedBox(height: 8),
+                    Text(body, style: TempoType.body.c(c.text2)),
+                    const SizedBox(height: 24),
+                    if (_step == PairStep.select) ...[
+                      for (final r in _found) ...[
+                        Pressable(
+                          selected: r == _pick,
+                          label: 'Mi Smart Band 6 ending in ${_tail(r)}',
+                          onTap: () => setState(() => _pick = r),
+                          child: AnimatedContainer(
+                            duration: TempoMotion.fast,
+                            constraints: const BoxConstraints(minHeight: 68),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.surface1,
+                              borderRadius: BorderRadius.circular(
+                                TempoRadii.lg,
+                              ),
+                              border: Border.all(
+                                color: r == _pick
+                                    ? c.text1
+                                    : Colors.transparent,
+                                width: 1.5,
+                              ),
+                            ),
                             child: Row(
                               children: [
-                                SizedBox(
-                                  width: 20,
-                                  child: p.state == 1
-                                      ? RotationTransition(
-                                          turns: _pulse,
-                                          child: TempoIcon(
-                                            TempoIcons.spinner,
-                                            size: 18,
-                                            color: c.text1,
-                                            stroke: 2.25,
-                                          ),
-                                        )
-                                      : TempoIcon(
-                                          p.state == 2
-                                              ? TempoIcons.check
-                                              : p.state == 3
-                                              ? TempoIcons.alert
-                                              : TempoIcons.dot,
-                                          size: 18,
-                                          color: p.state == 0
-                                              ? c.text3
-                                              : c.text1,
-                                          stroke: 2.25,
-                                        ),
-                                ),
-                                const SizedBox(width: 14),
                                 Expanded(
-                                  child: Text(
-                                    p.label,
-                                    style: TempoType.body.c(
-                                      p.state == 0 ? c.text3 : c.text1,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        r.device.platformName.isEmpty
+                                            ? 'Mi Smart Band 6'
+                                            : r.device.platformName,
+                                        style: TempoType.label.copyWith(
+                                          fontSize: 15,
+                                          color: c.text1,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'ends in ${_tail(r)} · ${r.rssi > -70
+                                            ? 'strong'
+                                            : r.rssi > -85
+                                            ? 'fair'
+                                            : 'weak'} signal',
+                                        style: TempoType.caption.copyWith(
+                                          fontFamily: TempoType.mono,
+                                          color: c.text2,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  p.note,
-                                  style: TempoType.caption.c(c.text3).tnum,
+                                _Signal(
+                                  bars: r.rssi > -60
+                                      ? 4
+                                      : r.rssi > -70
+                                      ? 3
+                                      : r.rssi > -85
+                                      ? 2
+                                      : 1,
                                 ),
                               ],
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                if (_step == PairStep.success)
-                  TempoCard(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Stat(
-                            'Battery',
-                            _battery == null ? '—' : '$_battery%',
-                          ),
-                        ),
-                        Expanded(
-                          child: Stat(
-                            'Firmware',
-                            _fw.isEmpty
-                                ? '—'
-                                : _fw.split(' / ').last.replaceFirst('V', ''),
-                            valueStyle: TempoType.label.copyWith(
-                              fontSize: 15,
-                              height: 2,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Stat(
-                            'HR',
-                            'Every min',
-                            valueStyle: TempoType.label.copyWith(
-                              fontSize: 15,
-                              height: 2,
-                            ),
-                          ),
-                        ),
+                        const SizedBox(height: 10),
                       ],
-                    ),
-                  ),
-                if (tips.isNotEmpty)
-                  CardList(
-                    children: [
-                      for (final (i, t) in tips.indexed)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 14,
-                                child: Text(
-                                  '${i + 1}',
-                                  style: TempoType.label.c(c.text3),
+                      Text(
+                        'Check the last characters on the band: Settings › About.',
+                        style: TempoType.bodyS.c(c.text3),
+                      ),
+                    ],
+                    if (_step == PairStep.key) ...[
+                      TempoField(
+                        label: 'Auth key',
+                        controller: _key,
+                        mono: true,
+                        error:
+                            _hex.isNotEmpty &&
+                            !_keyOk &&
+                            (!_validChars || _hex.length > 32),
+                        onChanged: (_) => setState(() {}),
+                        trailing: TempoButton(
+                          'Paste',
+                          small: true,
+                          kind: ButtonKind.secondary,
+                          onTap: () async {
+                            final d = await Clipboard.getData(
+                              Clipboard.kTextPlain,
+                            );
+                            if (d?.text == null) return;
+                            final h = d!.text!
+                                .replaceAll(RegExp(r'\s'), '')
+                                .replaceFirst(RegExp('^0[xX]'), '');
+                            _key.text = [
+                              for (var i = 0; i < h.length; i += 4)
+                                h.substring(i, (i + 4).clamp(0, h.length)),
+                            ].join(' ');
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _hex.isEmpty
+                            ? 'Spaces are ignored.'
+                            : _keyOk
+                            ? '✓ 32 hex characters — format looks right'
+                            : !_validChars
+                            ? '⚠ Keys use 0–9 and a–f only.'
+                            : '⚠ ${_hex.length} of 32 characters. Keys use 0–9 and a–f only.',
+                        style: TempoType.caption.c(
+                          _hex.isEmpty || _keyOk ? c.text2 : s.recLow,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 32; i++) ...[
+                            if (i > 0) const SizedBox(width: 3),
+                            Expanded(
+                              child: Container(
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: i < _hex.length.clamp(0, 32)
+                                      ? (_keyOk ? c.text1 : s.recLow)
+                                      : c.trackOff,
+                                  borderRadius: BorderRadius.circular(1),
                                 ),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Text(
-                                  t,
-                                  style: TempoType.bodyS.c(c.text1),
-                                ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Pressable(
+                        onTap: () => _whereKey(context),
+                        child: SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              TempoIcon(
+                                TempoIcons.info,
+                                size: 18,
+                                color: c.text1,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Where do I find my key?',
+                                style: TempoType.label.c(c.text1),
                               ),
                             ],
                           ),
                         ),
+                      ),
                     ],
-                  ),
-                if (_err.isNotEmpty &&
-                    (_step == PairStep.busy || _step == PairStep.wrongKey)) ...[
-                  const SizedBox(height: 12),
-                  Text('Detail: $_err', style: TempoType.caption.c(c.text3)),
-                ],
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
-            child: Column(
-              children: [
-                TempoButton(cta, expand: true, onTap: onCta),
-                if (sec != null) ...[
-                  const SizedBox(height: 4),
-                  TempoButton(
-                    sec,
-                    kind: ButtonKind.text,
-                    expand: true,
-                    onTap: onSec,
-                  ),
-                ],
-              ],
-            ),
+                    if (_step == PairStep.authenticating ||
+                        _step == PairStep.writing)
+                      CardList(
+                        children: [
+                          for (final p in _prog)
+                            SizedBox(
+                              height: 48,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 20,
+                                      child: p.state == 1
+                                          ? RotationTransition(
+                                              turns: _pulse,
+                                              child: TempoIcon(
+                                                TempoIcons.spinner,
+                                                size: 18,
+                                                color: c.text1,
+                                                stroke: 2.25,
+                                              ),
+                                            )
+                                          : TempoIcon(
+                                              p.state == 2
+                                                  ? TempoIcons.check
+                                                  : p.state == 3
+                                                  ? TempoIcons.alert
+                                                  : TempoIcons.dot,
+                                              size: 18,
+                                              color: p.state == 0
+                                                  ? c.text3
+                                                  : c.text1,
+                                              stroke: 2.25,
+                                            ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Text(
+                                        p.label,
+                                        style: TempoType.body.c(
+                                          p.state == 0 ? c.text3 : c.text1,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      p.note,
+                                      style: TempoType.caption.c(c.text3).tnum,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (_step == PairStep.success)
+                      TempoCard(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Stat(
+                                'Battery',
+                                _battery == null ? '—' : '$_battery%',
+                              ),
+                            ),
+                            Expanded(
+                              child: Stat(
+                                'Firmware',
+                                _fw.isEmpty
+                                    ? '—'
+                                    : _fw
+                                          .split(' / ')
+                                          .last
+                                          .replaceFirst('V', ''),
+                                valueStyle: TempoType.label.copyWith(
+                                  fontSize: 15,
+                                  height: 2,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Stat(
+                                'HR',
+                                'Every min',
+                                valueStyle: TempoType.label.copyWith(
+                                  fontSize: 15,
+                                  height: 2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (tips.isNotEmpty)
+                      CardList(
+                        children: [
+                          for (final (i, t) in tips.indexed)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 14,
+                                    child: Text(
+                                      '${i + 1}',
+                                      style: TempoType.label.c(c.text3),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      t,
+                                      style: TempoType.bodyS.c(c.text1),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (_err.isNotEmpty &&
+                        (_step == PairStep.busy ||
+                            _step == PairStep.wrongKey)) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Detail: $_err',
+                        style: TempoType.caption.c(c.text3),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
+                child: Column(
+                  children: [
+                    TempoButton(cta, expand: true, onTap: onCta),
+                    if (sec != null) ...[
+                      const SizedBox(height: 4),
+                      TempoButton(
+                        sec,
+                        kind: ButtonKind.text,
+                        expand: true,
+                        onTap: onSec,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

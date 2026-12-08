@@ -91,6 +91,7 @@ class _HealthCheckState extends ConsumerState<HealthCheckScreen> {
     final c = context.c;
     final r = _report;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 16,
       bottom: 48,
       children: [
@@ -482,6 +483,7 @@ class HealthRecordsScreen extends StatelessWidget {
     final c = context.c;
     final k = check;
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 16,
       bottom: 48,
       children: [

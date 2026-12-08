@@ -52,6 +52,7 @@ class CheckupsScreen extends ConsumerWidget {
       child: CardList(children: [for (final r in rs) _CheckupRow(r)]),
     );
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       children: [
         const DetailHeader(title: 'Check-ups'),
         Text(

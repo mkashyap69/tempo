@@ -32,6 +32,7 @@ class LabsScreen extends ConsumerWidget {
     final v = ref.watch(labsProvider).value;
     final db = ref.read(dbProvider);
     return TempoPage(
+      heroCount: 2, // Tempo Air: the lead on the sky
       gap: 18,
       children: [
         const DetailHeader(title: 'Blood tests'),

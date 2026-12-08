@@ -9,6 +9,7 @@ import '../core/format.dart';
 import '../core/minutes.dart';
 import '../core/today.dart';
 import '../design/chart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -205,65 +206,75 @@ class _LearnCardsState extends ConsumerState<LearnCardsScreen> {
       _sleep(t),
       _stress(t, stress),
     ];
+    // Tempo Air: the cards float on the hour's sky, the header in glass.
     return Scaffold(
       backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              child: DetailHeader(
-                title: 'Learn',
-                subtitle: '${_page + 1} of 6',
-                leadingIcon: TempoIcons.close,
-              ),
-            ),
-            Expanded(
-              child: PageView(
-                controller: _pc,
-                onPageChanged: (i) {
-                  TempoHaptics.selection();
-                  setState(() => _page = i);
-                },
-                children: [
-                  for (final card in cards)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: c.surface1,
-                          borderRadius: BorderRadius.circular(TempoRadii.xl),
+      body: Stack(
+        children: [
+          const AirSky(height: 560),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: AirScope(
+                    child: DetailHeader(
+                      title: 'Learn',
+                      subtitle: '${_page + 1} of 6',
+                      leadingIcon: TempoIcons.close,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: PageView(
+                    controller: _pc,
+                    onPageChanged: (i) {
+                      TempoHaptics.selection();
+                      setState(() => _page = i);
+                    },
+                    children: [
+                      for (final card in cards)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: c.surface1,
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(color: c.line),
+                              boxShadow: c.shadowSheet,
+                            ),
+                            child: card,
+                          ),
                         ),
-                        child: card,
-                      ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: i == _page ? 18 : 6,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: i <= _page ? c.text1 : c.trackOff,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 6; i++)
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _page ? 18 : 6,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: i <= _page ? c.text1 : c.trackOff,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

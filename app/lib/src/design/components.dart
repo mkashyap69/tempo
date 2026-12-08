@@ -889,12 +889,27 @@ Future<T?> showTempoSheet<T>(
     duration: TempoMotion.slow,
     reverseDuration: TempoMotion.base,
   ),
+  // Tempo Air: the hour's sky glows faintly at the sheet's top. Cards in
+  // a sheet stay surface1 on its surface2, as before.
   builder: (ctx) => Container(
     decoration: BoxDecoration(
-      color: ctx.c.surface2,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(TempoRadii.xl),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, .35],
+        colors: [
+          Color.alphaBlend(
+            skyColors(
+              skyPhaseAt(DateTime.now()),
+              dark: ctx.c.dark,
+              bg: ctx.c.bg,
+            )[1].withValues(alpha: ctx.c.dark ? .55 : .45),
+            ctx.c.surface2,
+          ),
+          ctx.c.surface2,
+        ],
       ),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
       boxShadow: ctx.c.shadowSheet,
     ),
     padding: EdgeInsets.fromLTRB(
