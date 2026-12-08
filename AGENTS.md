@@ -47,6 +47,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.21.2+26 | Live workouts in Air: walks and runs on the sky with glass buttons and title; rides' heart-rate card and the strength strip frosted |
 | 0.21.3+27 | Start sheet fix: log tiles and sport pills stand out from the sheet; chips size to their label instead of filling the row |
 | 0.21.4+28 | Today's sync line: the spinner draws a faint full ring under its arc so it no longer looks cut off, and the line sits in the sheet instead of being nudged up into its edge |
+| 0.21.5+29 | Status bar on Air pages: nothing drawn there at rest, so the sky runs unbroken to the top edge; a frosted bar fades in only once the page scrolls |
 
 Add a row with every bump.
 

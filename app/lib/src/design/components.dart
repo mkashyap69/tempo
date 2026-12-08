@@ -1372,7 +1372,7 @@ class TempoPage extends StatelessWidget {
             Positioned(top: 0, left: 0, right: 0, child: backdrop),
           Column(
             children: [
-              Expanded(child: list),
+              Expanded(child: hero == null ? list : _SkyStatus(child: list)),
               if (footer != null)
                 Container(
                   padding: EdgeInsets.fromLTRB(
@@ -1390,46 +1390,28 @@ class TempoPage extends StatelessWidget {
             ],
           ),
           // Content scrolls under a solid status bar, not behind the clock.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: MediaQuery.of(context).padding.top,
-            // Opaque, so content scrolls under it unseen; with a backdrop
-            // the same sky is drawn into it, so it runs to the top edge.
-            // Over a hero it's frosted instead: the sky shows through it
-            // at rest, and content scrolling under it blurs away.
-            child: hero != null
-                ? ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                      child: ColoredBox(
-                        color: skyTop(context).withValues(alpha: .45),
-                      ),
-                    ),
-                  )
-                : ClipRect(
-                    child: Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        Positioned.fill(
-                          child: ColoredBox(
-                            color: hero == null
-                                ? context.c.bg
-                                : skyTop(context),
-                          ),
-                        ),
-                        if (backdrop != null)
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            child: backdrop,
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
+          // Over a hero the sky runs to the top edge instead, and
+          // [_SkyStatus] frosts the bar only once the page scrolls.
+          if (hero == null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.of(context).padding.top,
+              // Opaque, so content scrolls under it unseen; with a
+              // backdrop the same sky is drawn into it, so it runs to the
+              // top edge.
+              child: ClipRect(
+                child: Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    Positioned.fill(child: ColoredBox(color: context.c.bg)),
+                    if (backdrop != null)
+                      Positioned(top: 0, left: 0, right: 0, child: backdrop),
+                  ],
+                ),
+              ),
+            ),
           ?overlay,
         ],
       ),
@@ -1441,6 +1423,70 @@ class TempoPage extends StatelessWidget {
             value: SystemUiOverlayStyle.light,
             child: scaffold,
           );
+  }
+}
+
+/// The status bar over a hero page. At rest nothing is drawn there, so
+/// the sky runs unbroken to the top edge; once the page scrolls, a frosted
+/// bar fades in so the cards pass under the clock blurred.
+class _SkyStatus extends StatefulWidget {
+  const _SkyStatus({required this.child});
+  final Widget child;
+  @override
+  State<_SkyStatus> createState() => _SkyStatusState();
+}
+
+class _SkyStatusState extends State<_SkyStatus> {
+  final _shown = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _shown.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      _shown.value = (n.metrics.pixels / 48).clamp(0.0, 1.0);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.of(context).padding.top;
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: widget.child,
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: h,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<double>(
+              valueListenable: _shown,
+              builder: (context, t, _) => t == 0
+                  ? const SizedBox.shrink()
+                  : Opacity(
+                      opacity: t,
+                      child: ClipRect(
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                          child: ColoredBox(
+                            color: skyTop(context).withValues(alpha: .7),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
