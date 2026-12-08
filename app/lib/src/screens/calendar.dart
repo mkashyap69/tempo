@@ -5,7 +5,9 @@ import 'package:store/store.dart' as st;
 
 import '../core/coach_service.dart';
 import '../core/format.dart';
+import '../design/air.dart';
 import '../design/components.dart';
+import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../state/providers.dart';
@@ -34,16 +36,56 @@ class CalendarScreen extends ConsumerWidget {
       DateTime(now.year, now.month - 1),
       DateTime(now.year, now.month),
     ];
+    // Tempo Air: this month on the sky — its average, and how many days
+    // landed in each band (the glass numbers double as the legend).
+    final vals = [
+      if (data != null)
+        for (final x in data.values)
+          if (!x.calibrating &&
+              x.recovery != null &&
+              x.date.startsWith(st.dateKey(now).substring(0, 7)))
+            x.recovery!,
+    ];
+    final avg = vals.isEmpty
+        ? null
+        : vals.reduce((a, b) => a + b) / vals.length;
+    int n(bool Function(double) f) => vals.where(f).length;
     return TempoPage(
       gap: 18,
+      heroCount: 2,
+      skyTint: avg == null ? null : s.recoveryFor(avg),
       children: [
         const DetailHeader(title: 'Calendar'),
-        Wrap(
-          spacing: 14,
-          children: [
-            Legend(s.recHigh, '▲ Primed', width: 12, height: 12),
-            Legend(s.recMid, '■ Steady', width: 12, height: 12),
-            Legend(s.recLow, '▼ Low', width: 12, height: 12),
+        AirHeadline(
+          overline: '${DateFormat('MMMM').format(now)} so far',
+          value: avg == null ? '—' : '${avg.round()}%',
+          line: avg == null
+              ? 'No scores this month yet.'
+              : 'Average recovery over ${vals.length} '
+                    'day${vals.length == 1 ? '' : 's'}.',
+          color: avg == null ? null : s.recoveryFor(avg),
+          stats: [
+            GlassStat(
+              '${n((v) => v >= 67)}',
+              'PRIMED',
+              sub: 'days',
+              icon: TempoIcons.up,
+              color: s.recHigh,
+            ),
+            GlassStat(
+              '${n((v) => v >= 34 && v < 67)}',
+              'STEADY',
+              sub: 'days',
+              icon: TempoIcons.minus,
+              color: s.recMid,
+            ),
+            GlassStat(
+              '${n((v) => v < 34)}',
+              'LOW',
+              sub: 'days',
+              icon: TempoIcons.down,
+              color: s.recLow,
+            ),
           ],
         ),
         if (data != null)

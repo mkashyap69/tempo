@@ -183,7 +183,12 @@ class _WeeklyReportState extends ConsumerState<WeeklyReportScreen> {
         (ref.watch(settingProvider(Keys.reportExact)).value ?? '1') == '1';
     final db = ref.read(dbProvider);
     if (r == null) return Scaffold(backgroundColor: c.bg);
+    final rec = r.avg(r.rec);
     return TempoPage(
+      // Tempo Air: the card itself is the headline, floating on the sky in
+      // the week's recovery colour.
+      heroCount: 2,
+      skyTint: rec == null ? null : context.s.recoveryFor(rec),
       children: [
         const DetailHeader(
           title: 'Weekly report',
@@ -197,6 +202,7 @@ class _WeeklyReportState extends ConsumerState<WeeklyReportScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(TempoRadii.lg),
               border: Border.all(color: c.lineStrong),
+              boxShadow: c.shadowSheet,
             ),
             child: FittedBox(
               child: RepaintBoundary(

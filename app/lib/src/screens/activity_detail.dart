@@ -14,6 +14,7 @@ import '../core/share_card.dart';
 import '../core/minutes.dart';
 import '../core/profile.dart';
 import '../design/chart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -273,6 +274,9 @@ class ActivityDetailScreen extends ConsumerWidget {
     final hrs = [for (final h in data.hr) h.$2];
 
     return TempoPage(
+      // Tempo Air: the activity, its time and three numbers on the sky.
+      heroCount: 3,
+      skyTint: sportColor(w.sport, dark: c.dark),
       children: [
         DetailHeader(
           title: '',
@@ -368,15 +372,28 @@ class ActivityDetailScreen extends ConsumerWidget {
             ),
           ],
         ),
-        Row(
-          children: [
-            Expanded(
-              child: Stat('Strain', '+${n1(w.strain)}', color: s.strain[1]),
-            ),
-            Expanded(child: Stat('Avg HR', '${w.avgHr ?? '—'}')),
-            Expanded(child: Stat('Max HR', '${w.maxHr ?? '—'}')),
-          ],
-        ),
+        GlassStats([
+          GlassStat(
+            '+${n1(w.strain)}',
+            'STRAIN',
+            icon: TempoIcons.zone,
+            color: s.strain[2],
+          ),
+          GlassStat(
+            '${w.avgHr ?? '—'}',
+            'AVG HR',
+            sub: w.avgHr == null ? null : 'bpm',
+            icon: TempoIcons.heartRate,
+            color: s.recHigh,
+          ),
+          GlassStat(
+            '${w.maxHr ?? '—'}',
+            'MAX HR',
+            sub: w.maxHr == null ? null : 'bpm',
+            icon: TempoIcons.heart,
+            color: s.recLow,
+          ),
+        ]),
         if (data.gait != null)
           GaitCard(
             gait: data.gait!,

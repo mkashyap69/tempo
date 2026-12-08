@@ -14,6 +14,7 @@ import '../core/format.dart' show dm;
 import '../core/notes.dart' show NoteScope, sessionRef;
 import '../core/score_service.dart';
 import '../core/strength.dart';
+import '../design/air.dart';
 import '../design/chart.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
@@ -567,6 +568,43 @@ class _LogState extends ConsumerState<StrengthLogScreen> {
     );
   }
 
+  Widget _sessionHeadline(BuildContext context) {
+    final sx = context.s;
+    final done = [
+      for (final e in _ex)
+        for (final r in e.rows)
+          if (r.done) r,
+    ];
+    final kg = done.fold<double>(0, (a, r) => a + r.kg * r.reps);
+    return AirHeadline(
+      overline: _ex.isEmpty ? 'Pick a routine or add a lift' : 'Sets done',
+      value: '${done.length}',
+      unit: done.length == 1 ? 'set' : 'sets',
+      color: sx.strain[2],
+      stats: [
+        GlassStat(
+          '${_ex.length}',
+          'LIFTS',
+          icon: TempoIcons.strength,
+          color: sx.strain[2],
+        ),
+        GlassStat(
+          kg >= 1000 ? (kg / 1000).toStringAsFixed(1) : kg.round().toString(),
+          'VOLUME',
+          sub: kg >= 1000 ? 't' : 'kg',
+          icon: TempoIcons.load,
+          color: sx.strain[3],
+        ),
+        GlassStat(
+          _restLeft > 0 ? _mmss(Duration(seconds: _restLeft)) : '—',
+          'REST',
+          icon: TempoIcons.clock,
+          color: sx.recHigh,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.embedded) return _live(context);
@@ -580,6 +618,9 @@ class _LogState extends ConsumerState<StrengthLogScreen> {
           Expanded(
             child: TempoPage(
               gap: 14,
+              // Tempo Air: the session so far on the sky.
+              heroCount: 2,
+              skyTint: context.s.strain[2],
               children: [
                 DetailHeader(
                   title: _mmss(el),
@@ -588,6 +629,7 @@ class _LogState extends ConsumerState<StrengthLogScreen> {
                   onBack: _finish,
                   trailing: TempoButton('Finish', small: true, onTap: _finish),
                 ),
+                _sessionHeadline(context),
                 if (!_ready)
                   const SizedBox(height: 300)
                 else ...[
@@ -1581,8 +1623,18 @@ class _PickerState extends State<ExercisePickerScreen> {
     ]..sort((a, b) => a.name.compareTo(b.name));
     return TempoPage(
       gap: 12,
+      heroCount: 2,
+      skyTint: context.s.strain[2],
       children: [
         const DetailHeader(title: 'Library'),
+        AirHeadline(
+          overline: _muscle == null && _eq == null && q.isEmpty
+              ? 'Every lift Tempo knows'
+              : 'Matching',
+          value: '${list.length}',
+          unit: list.length == 1 ? 'exercise' : 'exercises',
+          color: context.s.strain[2],
+        ),
         TempoField(
           controller: _q,
           label: 'Search ${sc.exerciseLibrary.length} exercises',
@@ -1695,10 +1747,32 @@ class _HistState extends ConsumerState<ExerciseHistoryScreen> {
       for (final s in h ?? const <sc.ExerciseSession>[])
         if (_value(s) case final v? when v > 0) (s.day, v),
     ];
+    final unit = _m == _Metric.sets ? 'sets' : 'kg';
+    String fmt(double v) => v >= 100 || _m == _Metric.sets
+        ? v.round().toString()
+        : v.toStringAsFixed(1);
+    final last = pts.isEmpty ? null : pts.last.$2;
+    final first = pts.isEmpty ? null : pts.first.$2;
     return TempoPage(
       gap: 14,
+      heroCount: 2,
+      skyTint: context.s.strain[2],
       children: [
         DetailHeader(title: widget.def.name),
+        AirHeadline(
+          overline: switch (_m) {
+            _Metric.e1rm => 'Best estimated 1RM, last time',
+            _Metric.top => 'Top set, last time',
+            _Metric.volume => 'Volume, last time',
+            _Metric.sets => 'Sets, last time',
+          },
+          value: last == null ? '—' : fmt(last),
+          unit: last == null ? null : unit,
+          line: pts.length < 2
+              ? 'Log it twice to see where it’s heading.'
+              : '${last! >= first! ? '▲' : '▼'} ${fmt((last - first).abs())} $unit over ${pts.length} sessions.',
+          color: context.s.strain[2],
+        ),
         TempoSegmented<_Metric>(
           values: _Metric.values,
           labels: const ['1RM', 'Top', 'Volume', 'Sets'],

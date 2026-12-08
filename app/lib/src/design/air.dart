@@ -318,6 +318,81 @@ class GlassChip extends StatelessWidget {
   }
 }
 
+/// A page's headline on the sky (lifted with TempoPage.heroCount): an
+/// overline in the page's colour, one big value with its unit, a line
+/// under it, then up to three glass numbers.
+class AirHeadline extends StatelessWidget {
+  const AirHeadline({
+    super.key,
+    this.overline,
+    required this.value,
+    this.unit,
+    this.line,
+    this.color,
+    this.stats = const [],
+    this.big = true,
+  });
+  final String? overline, unit, line;
+  final String value;
+  final Color? color;
+  final List<GlassStat> stats;
+
+  /// False for a word or a name (a smaller title, not a number).
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (overline != null) ...[
+          Text(
+            overline!.toUpperCase(),
+            style: TempoType.overline.c(
+              color == null ? c.text3 : Color.lerp(color, c.text1, .3)!,
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: value,
+                style: big
+                    ? TempoType.hero.copyWith(
+                        fontSize: 56,
+                        height: 1.05,
+                        fontWeight: FontWeight.w300,
+                        color: c.text1,
+                      )
+                    : TempoType.titleL.copyWith(fontSize: 30, color: c.text1),
+              ),
+              if (unit != null)
+                TextSpan(
+                  text: '\u2002$unit',
+                  style: TempoType.titleM.c(c.text2),
+                ),
+            ],
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle().tnum,
+        ),
+        if (line != null) ...[
+          const SizedBox(height: 6),
+          Text(line!, style: TempoType.body.c(c.text2)),
+        ],
+        if (stats.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          GlassStats(stats),
+        ],
+      ],
+    );
+  }
+}
+
 /// One number on the sky in glass: a short name, the value and a note.
 class GlassStat {
   const GlassStat(

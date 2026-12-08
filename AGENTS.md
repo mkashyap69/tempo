@@ -52,6 +52,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.22.0+31 | Air step 1: Workout detail, Night detail, Stress and the Day timeline put their headline on the sky — the session and its duration, zones and strain; the night's length and to-sleep, wake-ups, awake; the day's stress average with glass ‹ ›; the day's sleep, steps and workouts — each in its own sky colour |
 | 0.22.1+32 | Air step 2: the Week story full-screen on the sky (a tint per page, glass close, Back and facts, the big number light) and the Why sheet with the call on a card in its tone, the signals as rows with a dot, and What would change it framed in the tone |
 | 0.22.2+33 | Air step 3: about 20 more pages lift their lead (intro line, coach title, headline card) onto the sky; Learn cards float on the sky with a glass close; Pairing on the sky like onboarding; every bottom sheet gets the hour's sky glowing at its top and a 30 px top radius |
+| 0.22.3+34 | Headlines on the sky for the last ten pages: Calendar (this month's average and primed/steady/low days), Journal (check-ins, asked, automatic, yesterday), Strength log (sets, lifts, volume, rest), Library and lift history, Goal setup (steps and question), Feedback (topic chips), All insights, Sleep plan (day of 21, kept, week, today), Biomarker (reading and years), Activity detail (title and strain, avg and max HR), Weekly report (the card) |
 
 Add a row with every bump.
 

@@ -7,6 +7,7 @@ import 'package:scoring/scoring.dart' as sc;
 import '../core/longevity_service.dart';
 import '../core/score_service.dart' show parseDateKey;
 import '../design/chart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -271,8 +272,19 @@ class _BiomarkerState extends ConsumerState<BiomarkerScreen> {
     final x = d?.contributors.where((c) => c.lever == l).firstOrNull;
     return TempoPage(
       gap: 18,
+      // Tempo Air: the reading and what it does to Tempo Age on the sky.
+      heroCount: d == null || x == null ? null : 2,
+      skyTint: x == null ? null : yearsTone(context, x.years),
       children: [
         DetailHeader(title: leverName(l)),
+        if (d != null && x != null)
+          AirHeadline(
+            overline: groupName(x.group),
+            value: leverValue(l, x.value),
+            line: yearsText(x.years),
+            color: yearsTone(context, x.years),
+            big: leverValue(l, x.value).length <= 8,
+          ),
         if (d == null || x == null)
           const TempoEmpty(
             'No reading for this yet. It appears once Tempo Age has one; '
@@ -283,26 +295,6 @@ class _BiomarkerState extends ConsumerState<BiomarkerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Overline(groupName(x.group)),
-                const SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        leverValue(l, x.value),
-                        style: TempoType.titleL.c(c.text1).tnum,
-                      ),
-                    ),
-                    Text(
-                      yearsText(x.years),
-                      style: TempoType.titleM
-                          .c(yearsTone(context, x.years))
-                          .tnum,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
                 Text(
                   l == sc.Lever.blood
                       ? 'PhenoAge from your latest blood test.'

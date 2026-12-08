@@ -8,7 +8,9 @@ import '../core/coach_service.dart' show dayOf;
 import '../core/format.dart';
 import '../core/sleep_coach.dart';
 import '../core/today.dart';
+import '../design/air.dart';
 import '../design/components.dart';
+import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../state/providers.dart';
@@ -309,13 +311,57 @@ class SleepPlanScreen extends ConsumerWidget {
       return Scaffold(backgroundColor: context.c.bg);
     }
     final plan = v.value;
+    final active = plan != null && !plan.finished;
+    final s = context.s;
     return TempoPage(
+      // Tempo Air: the plan's day and how it's going on the sky.
+      heroCount: 2,
+      skyTint: s.sleepChannel,
       children: [
         const DetailHeader(title: 'Sleep plan'),
-        if (plan == null || plan.finished)
-          _StartPlan(t: t, done: plan)
-        else
+        if (!active) ...[
+          AirHeadline(
+            overline: 'Sleep plan',
+            value: '21 days, one habit a week',
+            big: false,
+            line:
+                'Each week adds one habit and keeps the last. Tempo ticks the '
+                'ones it can see in your sleep; you tick the rest.',
+            color: s.sleepChannel,
+          ),
+          _StartPlan(t: t, done: plan),
+        ] else ...[
+          AirHeadline(
+            overline: sc.sleepFocusName(plan.plan.focus),
+            value: 'Day ${plan.day + 1}',
+            unit: 'of 21',
+            color: s.sleepChannel,
+            stats: [
+              GlassStat(
+                '${plan.kept}',
+                'KEPT',
+                sub: 'of ${plan.day}',
+                icon: TempoIcons.check,
+                color: s.recHigh,
+              ),
+              GlassStat(
+                '${plan.week + 1}',
+                'WEEK',
+                sub: 'of 3',
+                icon: TempoIcons.calendar,
+                color: s.sleepChannel,
+              ),
+              GlassStat(
+                '${plan.today.where((h) => h.state == HabitState.done).length}',
+                'TODAY',
+                sub: 'of ${plan.today.length}',
+                icon: TempoIcons.sleep,
+                color: s.sleepDeep,
+              ),
+            ],
+          ),
           ..._active(context, ref, plan),
+        ],
       ],
     );
   }
@@ -579,14 +625,6 @@ class _StartPlanState extends ConsumerState<_StartPlan> {
           ),
           const SizedBox(height: 20),
         ],
-        Text('21 days, one habit a week', style: TempoType.titleL.c(c.text1)),
-        const SizedBox(height: 6),
-        Text(
-          'Each week adds one habit and keeps the last. Tempo ticks the ones '
-          'it can see in your sleep; you tick the rest.',
-          style: TempoType.body.c(c.text2),
-        ),
-        const SizedBox(height: 20),
         const Overline('Work on'),
         const SizedBox(height: 8),
         for (final f in sc.SleepFocus.values) ...[

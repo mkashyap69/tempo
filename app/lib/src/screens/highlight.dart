@@ -13,6 +13,7 @@ import '../core/home_widgets.dart';
 import '../core/journal.dart';
 import '../core/profile.dart';
 import '../core/today.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -600,7 +601,6 @@ class InsightArchiveScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
     final log = (ref.watch(_archiveProvider).value ?? const [])
         .where((e) => e.title.isNotEmpty)
         .toList()
@@ -610,16 +610,25 @@ class InsightArchiveScreen extends ConsumerWidget {
     for (final e in log) {
       (byMonth['${_months[e.day.month - 1]} ${e.day.year}'] ??= []).add(e);
     }
+    final now = DateTime.now();
+    final month = log
+        .where((e) => e.day.year == now.year && e.day.month == now.month)
+        .length;
     return TempoPage(
       gap: 22,
+      heroCount: 2,
+      skyTint: context.s.sleepChannel,
       children: [
         const DetailHeader(title: 'All insights'),
-        Text(
-          log.isEmpty
+        AirHeadline(
+          overline: log.isEmpty ? 'None yet' : 'Kept so far',
+          value: '${log.length}',
+          unit: log.length == 1 ? 'insight' : 'insights',
+          line: log.isEmpty
               ? 'Today shows one insight a day once your scores are ready. '
                     'Each one is kept here.'
-              : '${log.length} insights so far. Each stays here after its day.',
-          style: TempoType.body.c(c.text2),
+              : '$month this month. Each stays here after its day.',
+          color: context.s.sleepChannel,
         ),
         for (final m in byMonth.entries)
           Column(

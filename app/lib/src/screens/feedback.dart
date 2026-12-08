@@ -93,6 +93,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       details: _details ? _appDetails() : null,
     );
     return TempoPage(
+      // Tempo Air: what it's about, as chips on the sky.
+      heroCount: 3,
       children: [
         const DetailHeader(
           title: 'Send feedback',

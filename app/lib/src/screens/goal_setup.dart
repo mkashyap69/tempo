@@ -172,6 +172,9 @@ class _GoalSetupState extends ConsumerState<GoalSetupScreen> {
     return TempoPage(
       gap: 16,
       footer: _footer(),
+      // Tempo Air: the steps and this step's question on the sky.
+      heroCount: 3,
+      skyTint: context.s.recHigh,
       children: [
         DetailHeader(
           title: _title,
@@ -186,7 +189,9 @@ class _GoalSetupState extends ConsumerState<GoalSetupScreen> {
                 child: Container(
                   height: 3,
                   decoration: BoxDecoration(
-                    color: i <= _shown ? c.text1 : c.trackOff,
+                    color: i <= _shown
+                        ? c.text1
+                        : c.text1.withValues(alpha: .2),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

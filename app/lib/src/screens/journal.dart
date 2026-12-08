@@ -6,6 +6,7 @@ import 'package:scoring/scoring.dart' as sc;
 
 import '../core/coach_service.dart';
 import '../core/journal.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -193,16 +194,47 @@ class _JournalState extends ConsumerState<JournalScreen> {
         TempoBadge('${j.count} check-ins'),
       ],
     );
+    final s = context.s;
+    final done = j.checkedIn;
     return TempoPage(
       gap: 18,
       bottom: widget.standalone ? 48 : 100,
+      // Tempo Air: how much you've logged and whether yesterday is in.
+      heroCount: widget.standalone ? 2 : null,
+      skyTint: done ? s.recHigh : s.recMid,
       children: [
-        if (widget.standalone)
-          DetailHeader(
-            title: 'Journal',
-            trailing: TempoBadge('${j.count} check-ins'),
-          )
-        else
+        if (widget.standalone) ...[
+          const DetailHeader(title: 'Journal'),
+          AirHeadline(
+            overline: done ? 'Yesterday is in' : 'Yesterday is open',
+            value: '${j.count}',
+            unit: j.count == 1 ? 'check-in' : 'check-ins',
+            line: done
+                ? 'Tempo matches it against the night and morning after.'
+                : 'A few taps below. Tempo matches it against the night and morning after.',
+            color: done ? s.recHigh : s.recMid,
+            stats: [
+              GlassStat(
+                '${j.config.asked.length}',
+                'ASKED',
+                icon: TempoIcons.journal,
+                color: s.recMid,
+              ),
+              GlassStat(
+                '${j.auto.length}',
+                'AUTOMATIC',
+                icon: TempoIcons.sync,
+                color: s.recHigh,
+              ),
+              GlassStat(
+                done ? 'Done' : 'Open',
+                'YESTERDAY',
+                icon: done ? TempoIcons.check : TempoIcons.edit,
+                color: done ? s.recHigh : s.recMid,
+              ),
+            ],
+          ),
+        ] else
           SizedBox(height: 44, child: title),
         TempoSegmented<bool>(
           values: const [false, true],
