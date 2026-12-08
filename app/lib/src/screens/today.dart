@@ -657,17 +657,24 @@ class _SyncProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Transform.translate(
-      offset: const Offset(0, -8),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(
+              // A full faint ring under the moving arc, so the spinner
+              // reads as a circle and not a broken one.
+              SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: c.trackOff,
+                  color: c.text1,
+                ),
               ),
               const SizedBox(width: 8),
               Text(

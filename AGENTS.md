@@ -46,6 +46,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.21.1+25 | Air fixes from the phone: the status bar is frosted sky instead of a solid band; no grab handle on the sheet (it doesn't drag); Train's This week · Goal · Fitness · History switch in place; the medium widget gives the call room (fixed ring columns, a short stale word) |
 | 0.21.2+26 | Live workouts in Air: walks and runs on the sky with glass buttons and title; rides' heart-rate card and the strength strip frosted |
 | 0.21.3+27 | Start sheet fix: log tiles and sport pills stand out from the sheet; chips size to their label instead of filling the row |
+| 0.21.4+28 | Today's sync line: the spinner draws a faint full ring under its arc so it no longer looks cut off, and the line sits in the sheet instead of being nudged up into its edge |
 
 Add a row with every bump.
 
