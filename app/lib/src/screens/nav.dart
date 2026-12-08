@@ -255,10 +255,10 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
               label: title,
               onTap: () => Navigator.pop(ctx, key),
               child: Container(
-                height: 104,
+                height: 96,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: c.surface2,
+                  color: c.surface3,
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
@@ -300,8 +300,8 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color.alphaBlend(tint.withValues(alpha: .28), c.surface2),
-                    c.surface2,
+                    Color.alphaBlend(tint.withValues(alpha: .28), c.surface3),
+                    c.surface3,
                   ],
                 ),
                 border: Border.all(color: tint.withValues(alpha: .35)),
@@ -364,7 +364,7 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
                       child: Container(
                         height: 44,
                         decoration: BoxDecoration(
-                          color: c.surface2,
+                          color: c.surface3,
                           borderRadius: BorderRadius.circular(22),
                         ),
                         alignment: Alignment.center,

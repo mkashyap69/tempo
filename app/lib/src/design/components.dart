@@ -593,12 +593,15 @@ class TempoChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(TempoRadii.pill),
           border: selected ? null : Border.all(color: c.lineStrong),
         ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TempoType.body.copyWith(
-            fontWeight: FontWeight.w500,
-            color: selected ? c.textInverse : c.text1,
+        // Centre without filling: a chip in a Wrap sizes to its label.
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: TempoType.body.copyWith(
+              fontWeight: FontWeight.w500,
+              color: selected ? c.textInverse : c.text1,
+            ),
           ),
         ),
       ),
