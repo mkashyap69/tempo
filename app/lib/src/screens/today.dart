@@ -192,6 +192,11 @@ abstract final class TodayBody {
             t.status == sc.DayStatus.doneHarder);
     // Asked before the call and the rings, so the score can't sway it.
     final now = appNow();
+    // Last night isn't in yet (a fresh day just after midnight, or the
+    // morning before a sync): Today is about tonight's sleep, not a call.
+    final nowMin = now.hour * 60 + now.minute;
+    final waiting = !noData && !t.firstDay && !t.hasNight && t.recovery == null;
+    final night = waiting && nowMin < (t.usualWakeMinute ?? t.wakeMinute) - 30;
     final felt = ref.watch(feelProvider(st.dateKey(t.day)));
     final askFeel =
         !noData &&
@@ -410,6 +415,11 @@ abstract final class TodayBody {
         noData: noData,
         dim: dim,
         air: true,
+        centre: !waiting
+            ? null
+            : night
+            ? ('SLEEP NEED', hmShort(t.needTonight), 'tonight')
+            : ('LAST NIGHT', '—', 'not in yet'),
       ),
     );
 
@@ -532,6 +542,10 @@ abstract final class TodayBody {
     final List<Widget> body;
     if (noData) {
       body = [call];
+    } else if (night) {
+      // Just after midnight: tonight's sleep first, then today's plan.
+      // No feel question and no call until there's a night to judge.
+      body = [TonightCard(t: t), ?session, const WeekRow()];
     } else {
       switch (phase) {
         case sc.DayPhase.newcomer:
@@ -619,8 +633,12 @@ abstract final class TodayBody {
       }
     }
 
+    // Before the night is in, the call card would only repeat the sky.
+    if (waiting && !night) body.remove(call);
     final hero = AirTodayHero(
       t: t,
+      waiting: waiting,
+      night: night,
       noData: noData,
       dim: dim,
       health: source.isHealth,

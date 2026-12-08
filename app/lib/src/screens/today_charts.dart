@@ -29,9 +29,14 @@ class TodayRings extends StatelessWidget {
     this.dim = false,
     this.past = false,
     this.air = false,
+    this.centre,
   });
   final TodayData t;
   final bool noData, dim;
+
+  /// Air only: what the middle says instead of recovery (overline, value,
+  /// caption), for Today before last night is in.
+  final (String, String, String)? centre;
 
   /// Tempo Air: only the rings, in a glass circle on the sky; the numbers
   /// go in glass pills under it.
@@ -191,15 +196,19 @@ class TodayRings extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'RECOVERY',
+                      centre?.$1 ?? 'RECOVERY',
                       style: TempoType.overline.copyWith(
                         fontSize: 7.5,
                         height: 1.1,
-                        color: noData ? context.c.text3 : recColor,
+                        color: centre != null
+                            ? s.sleepChannel
+                            : noData
+                            ? context.c.text3
+                            : recColor,
                       ),
                     ),
                     Text(
-                      calibrating ? '${t.nights}' : big,
+                      centre?.$2 ?? (calibrating ? '${t.nights}' : big),
                       style: TempoType.scoreL.copyWith(
                         fontSize: 24,
                         height: 1.1,
@@ -208,7 +217,10 @@ class TodayRings extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      calibrating ? 'of 14 · ${14 - t.nights} to go' : word,
+                      centre?.$3 ??
+                          (calibrating
+                              ? 'of 14 · ${14 - t.nights} to go'
+                              : word),
                       style: TempoType.caption.copyWith(
                         fontSize: 10,
                         height: 1.1,

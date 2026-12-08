@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scoring/scoring.dart' as sc;
+import 'package:store/store.dart' as st;
 
 import '../core/demo.dart' show demoMode;
 import '../core/format.dart';
@@ -34,6 +35,8 @@ class AirTodayHero extends ConsumerWidget {
     this.onWhy,
     this.past = 0,
     this.title,
+    this.waiting = false,
+    this.night = false,
   });
   final TodayData t;
   final bool noData, dim, health;
@@ -47,6 +50,11 @@ class AirTodayHero extends ConsumerWidget {
   /// place of the sync chip, and its numbers don't open today's pages.
   final int past;
   final String? title;
+
+  /// Last night isn't in yet. [night]: it's still before your wake time
+  /// (just after midnight), so the hero is about tonight's sleep; else
+  /// the morning sync hasn't brought the night in.
+  final bool waiting, night;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,8 +76,43 @@ class AirTodayHero extends ConsumerWidget {
     final hrv = t.score?.hrv;
     final hrvBase = t.hrvBase?.mean;
     final tg = t.target;
+    // After midnight an evening bedtime has already gone by.
+    final clock = appNow();
+    final nowMin = clock.hour * 60 + clock.minute;
+    final bedPassed =
+        night && (t.bedtimeMinute >= 12 * 60 || nowMin >= t.bedtimeMinute);
+    final yesterday = t.history
+        .where(
+          (d) => d.date == st.dateKey(t.day.subtract(const Duration(days: 1))),
+        )
+        .firstOrNull;
     final stats = noData
         ? const <GlassStat>[]
+        : waiting
+        ? [
+            GlassStat(
+              clock12(t.bedtimeMinute),
+              'BEDTIME',
+              icon: TempoIcons.bedtime,
+              color: s.sleepChannel,
+              onTap: () => push(context, const SleepScreen()),
+            ),
+            GlassStat(
+              hmShort(t.needTonight),
+              'NEED',
+              icon: TempoIcons.sleep,
+              color: s.sleepChannel,
+              onTap: () => push(context, const SleepScreen()),
+            ),
+            GlassStat(
+              yesterday == null ? n1(t.strain) : n1(yesterday.strain),
+              yesterday == null ? 'STRAIN' : 'YESTERDAY',
+              sub: yesterday == null ? null : 'strain',
+              icon: TempoIcons.zone,
+              color: s.strain[2],
+              onTap: () => push(context, const StrainScreen()),
+            ),
+          ]
         : [
             GlassStat(
               t.slept == null ? '—' : hmShort(t.slept!),
@@ -217,7 +260,11 @@ class AirTodayHero extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      past > 0 ? 'THE DAY’S CALL' : 'TODAY’S CALL',
+                      waiting
+                          ? (night ? 'TONIGHT' : 'LAST NIGHT')
+                          : past > 0
+                          ? 'THE DAY’S CALL'
+                          : 'TODAY’S CALL',
                       style: TempoType.overline.c(
                         word == null
                             ? context.c.text3
@@ -228,12 +275,14 @@ class AirTodayHero extends ConsumerWidget {
                     // Tap the word for Why, as the v3 call card did.
                     Pressable(
                       label: 'Why today’s call',
-                      onTap: onWhy,
+                      onTap: waiting ? null : onWhy,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          word != null
+                          waiting
+                              ? (night ? 'Sleep' : 'Not in yet')
+                              : word != null
                               ? sc.callWordLabel(word)
                               : noData
                               ? 'Connect'
@@ -253,7 +302,24 @@ class AirTodayHero extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (reason != null) ...[
+                    if (waiting) ...[
+                      const SizedBox(height: 12),
+                      GlassChip(
+                        night
+                            ? (bedPassed
+                                  ? 'Past bedtime'
+                                  : 'In bed by ${clock12(t.bedtimeMinute)}')
+                            : health
+                            ? 'Waiting on your watch'
+                            : 'Sync for last night',
+                        dot: s.sleepChannel,
+                        chevron: true,
+                        onTap: night
+                            ? () => push(context, const SleepScreen())
+                            : onSync ??
+                                  () => push(context, const SleepScreen()),
+                      ),
+                    ] else if (reason != null) ...[
                       const SizedBox(height: 12),
                       GlassChip(
                         reason,
