@@ -50,6 +50,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.21.5+29 | Status bar on Air pages: nothing drawn there at rest, so the sky runs unbroken to the top edge; a frosted bar fades in only once the page scrolls |
 | 0.21.6+30 | Earlier days in Air: Yesterday and the days before on the sky like Today — the day's call, glass rings and numbers, glass ‹ › — with the plan, workouts and timeline in the sheet |
 | 0.22.0+31 | Air step 1: Workout detail, Night detail, Stress and the Day timeline put their headline on the sky — the session and its duration, zones and strain; the night's length and to-sleep, wake-ups, awake; the day's stress average with glass ‹ ›; the day's sleep, steps and workouts — each in its own sky colour |
+| 0.22.1+32 | Air step 2: the Week story full-screen on the sky (a tint per page, glass close, Back and facts, the big number light) and the Why sheet with the call on a card in its tone, the signals as rows with a dot, and What would change it framed in the tone |
 
 Add a row with every bump.
 

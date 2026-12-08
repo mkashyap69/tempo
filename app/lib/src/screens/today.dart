@@ -1010,54 +1010,103 @@ Future<void> showWhySheet(BuildContext context, TodayData t) =>
             : word != null
             ? 'Why ${sc.callWordLabel(word)} today'
             : 'Why ${t.recovery!.round()}%?';
+        final call = callFor(t, noData: false, health: false);
+        final tone = callColor(ctx, call.tone);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: TempoType.titleM.c(c.text1)),
-            if (word != null) ...[
-              const SizedBox(height: 14),
-              CallLadder(word: word),
-            ],
-            const SizedBox(height: 14),
+            // Tempo Air: the call on a card tinted in its tone, its ladder
+            // under it, then the signals as rows with a dot each.
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(tone.withValues(alpha: .26), c.surface3),
+                    c.surface3,
+                  ],
+                ),
+                border: Border.all(color: tone.withValues(alpha: .35)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Overline(
+                    t.recovery == null || t.calibrating
+                        ? 'Recovery'
+                        : 'Recovery ${t.recovery!.round()}%',
+                    color: tone,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(title, style: TempoType.titleL.c(c.text1)),
+                  if (word != null) ...[
+                    const SizedBox(height: 14),
+                    CallLadder(word: word),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(recoveryWhy(t, cs), style: TempoType.body.c(c.text2)),
             const SizedBox(height: 14),
             for (final x in cs)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        x.name.replaceAll(', overnight', ''),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TempoType.bodyS.c(c.text1),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: c.surface3,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: x.color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    if (x.proxy) ...[
-                      const SizedBox(width: 6),
-                      const TempoBadge('≈ proxy', small: true),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          x.name.replaceAll(', overnight', ''),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TempoType.bodyS.c(c.text1),
+                        ),
+                      ),
+                      if (x.proxy) ...[
+                        const SizedBox(width: 6),
+                        const TempoBadge('≈ proxy', small: true),
+                      ],
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: Text(
+                          '${x.glyph} ${x.verdict.split(' · ').last}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TempoType.bodyS.c(x.color),
+                        ),
+                      ),
                     ],
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        '${x.glyph} ${x.verdict.split(' · ').last}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: TempoType.bodyS.c(x.color),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             if (shift != null) ...[
               const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                 decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(TempoRadii.md),
+                  color: c.surface3,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: tone.withValues(alpha: .4)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
