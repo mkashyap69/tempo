@@ -43,6 +43,7 @@ Every change that ships in the app gets a new version, so a build on a phone can
 | 0.20.0+22 | You regrouped for v3: a profile card (Edit opens About you), then Training (with Goal, Your focus and Seasons), Coach (notifications and quiet hours, check-in questions, the plan's rules), Your data (source, sync health, band settings when the band is the source, background sync, check-ups, privacy, backups, export) and one Developer row; quiet hours you set, and a preview of the morning notification |
 | 0.20.1+23 | Coach and notifications shows times like the rest of the app (7:00 am): the preview, quiet hours, the slots and their picker |
 | 0.21.0+24 | Tempo Air (Air UI): screens rise in a sheet over a sky that follows the hour (dark sky in dark mode, pale sky in light), numbers float in frosted glass; Today's hero carries the call word, its reason and the three rings in a glass circle with Sleep / HRV / Strain pills; detail screens lift their header and number onto the sky; a floating tab bar pill; Start or log as a session card and tiles; widgets on the sky with the call word; the morning notification leads with the call ("Push today — primed at 78%") |
+| 0.21.1+25 | Air fixes from the phone: the status bar is frosted sky instead of a solid band; no grab handle on the sheet (it doesn't drag); Train's This week · Goal · Fitness · History switch in place; the medium widget gives the call room (fixed ring columns, a short stale word) |
 
 Add a row with every bump.
 

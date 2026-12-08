@@ -18,6 +18,7 @@ import '../state/providers.dart';
 import 'cardio_load.dart';
 import 'coach_settings.dart';
 import 'goal.dart';
+import '../core/coach_extras.dart' show CoachExtras;
 import 'coach_parts.dart';
 import 'nav.dart';
 import 'plan_changes.dart';
@@ -73,9 +74,9 @@ final loadHistoryProvider =
       );
     });
 
-/// Where to open Plan: the week (the tab itself) or the goal (pushed on
-/// top of it).
-enum CoachTab { week, goal }
+/// Train's sections, in the switcher's order (0.21.1: they change in
+/// place instead of opening a page).
+enum CoachTab { week, goal, fitness, history }
 
 /// The last place Plan was opened at, for tests and deep links.
 final coachTab = ValueNotifier<CoachTab>(CoachTab.week);
@@ -87,7 +88,6 @@ void openCoachAt(BuildContext context, CoachTab t) {
   if (shellMounted) {
     Navigator.of(context).popUntil((r) => r.isFirst);
     shellTab.value = 1;
-    if (t == CoachTab.goal) push(context, const GoalScreen());
   } else {
     push(
       context,
@@ -95,6 +95,8 @@ void openCoachAt(BuildContext context, CoachTab t) {
           ? const GoalScreen()
           : const CoachScreen(standalone: true),
     );
+    // A pushed Train opens at the week; the next one starts there too.
+    if (t != CoachTab.goal) coachTab.value = CoachTab.week;
   }
 }
 
@@ -108,18 +110,29 @@ class CoachScreen extends ConsumerWidget {
   final bool standalone;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ValueListenableBuilder<CoachTab>(
+        valueListenable: coachTab,
+        builder: (context, tab, _) => _build(context, ref, tab),
+      );
+
+  Widget _build(BuildContext context, WidgetRef ref, CoachTab tab) {
     final t = ref.watch(todayProvider).value;
     final w = ref.watch(weekProvider).value;
     final x = ref.watch(coachExtrasProvider).value;
     if (t == null || w == null) return Scaffold(backgroundColor: context.c.bg);
     final c = context.c;
+    final note = t.pause != null || t.stale;
 
     return TempoPage(
+      // Each section keeps its own scroll position's start: a new key
+      // per section scrolls back to the top on switching.
+      key: ValueKey('train-${tab.name}'),
       gap: 14,
       bottom: standalone ? 48 : 100,
-      // Tempo Air: the title, the switcher and the week's days on the sky.
-      heroCount: t.pause != null || t.stale ? 4 : 3,
+      // Tempo Air: the title, the switcher and, on the week, its days on
+      // the sky.
+      heroCount: (note ? 3 : 2) + (tab == CoachTab.week ? 1 : 0),
       children: [
         if (standalone)
           const DetailHeader(title: 'Train', trailing: GoalPill())
@@ -154,60 +167,67 @@ class CoachScreen extends ConsumerWidget {
           key: const ValueKey('train-switcher'),
           values: const [0, 1, 2, 3],
           labels: const ['This week', 'Goal', 'Fitness', 'History'],
-          selected: 0,
-          onChanged: (i) => switch (i) {
-            1 => push(context, const GoalScreen()),
-            2 => push(context, const CardioLoadScreen()),
-            3 => push(context, const WorkoutsScreen()),
-            _ => null,
+          selected: tab.index,
+          onChanged: (i) {
+            TempoHaptics.selection();
+            coachTab.value = CoachTab.values[i];
           },
         ),
-        // v3 (canvas "Train"): day strip and today, the week as an
-        // agenda, what changed, the goal, strength, quick start; then
-        // fitness and the rest.
-        PlanDaysSection(t),
-        PlanWeekCard(t),
-        const PlanNextWeekCard(),
-        // 0.16.0: the season you're in.
-        const SeasonCard(),
-        const PlanChangesSummary(),
-        const PlanGoalCard(),
-        const FreshnessMini(),
-        const QuickStartRow(),
-        const CardioLoadCard(),
-        if (x != null) FocusSummary(x),
-        CardList(
-          children: [
-            ListRow(
-              'Plan changes',
-              sub: 'What the coach or you changed, and why',
-              onTap: () => push(context, const PlanChangesScreen()),
-            ),
-            ListRow(
-              'Workouts',
-              sub: 'Every session, with strain, zones and lifts',
-              onTap: () => push(context, const WorkoutsScreen()),
-            ),
-            ListRow(
-              'Week in review',
-              sub: 'Planned vs done, health minimums, Tempo Age',
-              onTap: () => push(context, const WeeklyReviewScreen()),
-            ),
-            ListRow(
-              'Strain by day',
-              sub: 'Planned vs actual, and what the coach changed',
-              onTap: () => push(context, const WeekStrainScreen()),
-            ),
-            ListRow(
-              'Availability and coach settings',
-              sub: 'Days, times, preferred workouts, reminders',
-              onTap: () => push(context, const CoachSettingsScreen()),
-            ),
-          ],
-        ),
+        ...switch (tab) {
+          CoachTab.week => _week(context, t, x),
+          CoachTab.goal => const [GoalBody()],
+          CoachTab.fitness => const [CardioLoadScreen(embedded: true)],
+          CoachTab.history => const [WorkoutsScreen(embedded: true)],
+        },
       ],
     );
   }
+
+  List<Widget> _week(BuildContext context, TodayData t, CoachExtras? x) => [
+    // v3 (canvas "Train"): day strip and today, the week as an
+    // agenda, what changed, the goal, strength, quick start; then
+    // fitness and the rest.
+    PlanDaysSection(t),
+    PlanWeekCard(t),
+    const PlanNextWeekCard(),
+    // 0.16.0: the season you're in.
+    const SeasonCard(),
+    const PlanChangesSummary(),
+    const PlanGoalCard(),
+    const FreshnessMini(),
+    const QuickStartRow(),
+    const CardioLoadCard(),
+    if (x != null) FocusSummary(x),
+    CardList(
+      children: [
+        ListRow(
+          'Plan changes',
+          sub: 'What the coach or you changed, and why',
+          onTap: () => push(context, const PlanChangesScreen()),
+        ),
+        ListRow(
+          'Workouts',
+          sub: 'Every session, with strain, zones and lifts',
+          onTap: () => push(context, const WorkoutsScreen()),
+        ),
+        ListRow(
+          'Week in review',
+          sub: 'Planned vs done, health minimums, Tempo Age',
+          onTap: () => push(context, const WeeklyReviewScreen()),
+        ),
+        ListRow(
+          'Strain by day',
+          sub: 'Planned vs actual, and what the coach changed',
+          onTap: () => push(context, const WeekStrainScreen()),
+        ),
+        ListRow(
+          'Availability and coach settings',
+          sub: 'Days, times, preferred workouts, reminders',
+          onTap: () => push(context, const CoachSettingsScreen()),
+        ),
+      ],
+    ),
+  ];
 }
 
 /// The week's strain, plan against actual, day by day.

@@ -161,8 +161,9 @@ struct Provider: TimelineProvider {
         color: Palette.sleep),
       stale: stale,
       updated: placeholder || updatedMs == 0 ? nil : Date(timeIntervalSince1970: updatedMs / 1000),
-      word: stale ? "Open Tempo" : s("call_word", "Push"),
-      line: stale ? "to update today" : s("call_line", "Primed · 78%"))
+      // Short when stale, so it fits beside the rings.
+      word: stale ? "Sync" : s("call_word", "Push"),
+      line: stale ? "Open Tempo" : s("call_line", "Primed · 78%"))
   }
 }
 
@@ -206,16 +207,20 @@ struct RingColumn: View {
   let m: Metric
   let size: CGFloat
   let stale: Bool
+  /// A fixed width (the medium widget, beside the call); nil shares the row.
+  var width: CGFloat? = nil
   @Environment(\.colorScheme) var scheme
   var body: some View {
     VStack(spacing: 6) {
       Text(m.label.uppercased()).font(.system(size: 9.5, weight: .semibold)).kerning(0.8)
+        .lineLimit(1).minimumScaleFactor(0.7)
         .foregroundColor(Palette.text3(scheme))
       Ring(m: m, size: size, line: size * 0.11, stale: stale)
       Text(m.state).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
         .foregroundColor(stale ? Palette.text2(scheme) : m.color)
     }
-    .frame(maxWidth: .infinity)
+    .frame(width: width)
+    .frame(maxWidth: width ?? .infinity)
   }
 }
 
@@ -235,7 +240,7 @@ struct GlassChip: View {
   let text: String
   @Environment(\.colorScheme) var scheme
   var body: some View {
-    Text(text).font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+    Text(text).font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.65)
       .foregroundColor(Palette.text1(scheme))
       .padding(.horizontal, 9).padding(.vertical, 4)
       .background(
@@ -287,19 +292,20 @@ struct TempoWidgetView: View {
           HStack(alignment: .center, spacing: 6) {
             VStack(alignment: .leading, spacing: 4) {
               Text("TODAY’S CALL").font(.system(size: 9.5, weight: .semibold)).kerning(0.8)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundColor(Palette.text3(scheme))
-              CallWord(word: entry.word.isEmpty ? "—" : entry.word, size: 30)
+              CallWord(word: entry.word.isEmpty ? "—" : entry.word, size: 28)
               if !entry.line.isEmpty { GlassChip(text: entry.line) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Link(destination: URL(string: "tempo://recovery?homeWidget")!) {
-              RingColumn(m: entry.rec, size: 46, stale: entry.stale)
+              RingColumn(m: entry.rec, size: 44, stale: entry.stale, width: 60)
             }
             Link(destination: URL(string: "tempo://strain?homeWidget")!) {
-              RingColumn(m: entry.strain, size: 46, stale: entry.stale)
+              RingColumn(m: entry.strain, size: 44, stale: entry.stale, width: 60)
             }
             Link(destination: URL(string: "tempo://sleep?homeWidget")!) {
-              RingColumn(m: entry.sleep, size: 46, stale: entry.stale)
+              RingColumn(m: entry.sleep, size: 44, stale: entry.stale, width: 60)
             }
           }
         }

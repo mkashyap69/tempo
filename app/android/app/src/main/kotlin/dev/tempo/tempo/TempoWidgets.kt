@@ -45,13 +45,13 @@ abstract class TempoWidget(
             val word = context.resources.getIdentifier("call_word", "id", context.packageName)
             if (word != 0) {
                 val w = widgetData.getString("call_word", null) ?: ""
-                views.setTextViewText(word, if (stale) "Open Tempo" else w)
+                views.setTextViewText(word, if (stale) "Sync" else w)
                 views.setViewVisibility(word, if (!stale && w.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
             }
             val line = context.resources.getIdentifier("call_line", "id", context.packageName)
             if (line != 0) {
                 val l = widgetData.getString("call_line", null) ?: ""
-                views.setTextViewText(line, if (stale) "to update today" else l)
+                views.setTextViewText(line, if (stale) "Open Tempo" else l)
                 views.setViewVisibility(line, if (!stale && l.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
             }
             extra(context, views, widgetData, stale)

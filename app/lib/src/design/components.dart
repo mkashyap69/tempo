@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1392,20 +1394,38 @@ class TempoPage extends StatelessWidget {
             height: MediaQuery.of(context).padding.top,
             // Opaque, so content scrolls under it unseen; with a backdrop
             // the same sky is drawn into it, so it runs to the top edge.
-            child: ClipRect(
-              child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Positioned.fill(
-                    child: ColoredBox(
-                      color: hero == null ? context.c.bg : skyTop(context),
+            // Over a hero it's frosted instead: the sky shows through it
+            // at rest, and content scrolling under it blurs away.
+            child: hero != null
+                ? ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                      child: ColoredBox(
+                        color: skyTop(context).withValues(alpha: .45),
+                      ),
+                    ),
+                  )
+                : ClipRect(
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: hero == null
+                                ? context.c.bg
+                                : skyTop(context),
+                          ),
+                        ),
+                        if (backdrop != null)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: backdrop,
+                          ),
+                      ],
                     ),
                   ),
-                  if (backdrop != null)
-                    Positioned(top: 0, left: 0, right: 0, child: backdrop),
-                ],
-              ),
-            ),
           ),
           ?overlay,
         ],
@@ -1419,6 +1439,21 @@ class TempoPage extends StatelessWidget {
             child: scaffold,
           );
   }
+}
+
+/// A page shown inside another (Train's Goal, Fitness and History): the
+/// page's cards without its header, spaced as the page spaced them.
+Widget pageOrBody(TempoPage page, {required bool embedded}) {
+  if (!embedded) return page;
+  final cs = page.children;
+  final skip = cs.isNotEmpty && cs.first is DetailHeader ? 1 : 0;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, w) in cs.skip(skip).indexed)
+        GapBefore(gap: i > 0 ? page.gap : 0, child: w),
+    ],
+  );
 }
 
 /// Label/value column used in stat grids.

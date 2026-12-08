@@ -436,20 +436,7 @@ class AirSheet extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: c.surface3,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          child,
-        ],
+        children: [child],
       ),
     );
   }
@@ -744,7 +731,7 @@ class AirFrame extends StatelessWidget {
     this.tint,
     this.tint2,
     this.over,
-    this.overlap = 30,
+    this.overlap = 24,
   });
   final Widget child;
   final Color? tint, tint2;
@@ -785,26 +772,18 @@ class AirFrame extends StatelessWidget {
   );
 }
 
+/// The sheet's rounded top edge. No grab handle: the sheet scrolls with
+/// the page, it doesn't drag.
 class _SheetCap extends StatelessWidget {
   const _SheetCap();
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: c.bg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         boxShadow: c.shadowSheet,
-      ),
-      alignment: Alignment.topCenter,
-      padding: const EdgeInsets.only(top: 10),
-      child: Container(
-        width: 36,
-        height: 4,
-        decoration: BoxDecoration(
-          color: c.surface3,
-          borderRadius: BorderRadius.circular(2),
-        ),
       ),
     );
   }

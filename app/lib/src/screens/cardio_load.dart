@@ -43,7 +43,10 @@ List<String> loadAdvice(sc.LoadStatus s, [sc.CardioLoad? l]) => switch (s) {
 };
 
 class CardioLoadScreen extends ConsumerStatefulWidget {
-  const CardioLoadScreen({super.key});
+  const CardioLoadScreen({super.key, this.embedded = false});
+
+  /// Inside Train (its Fitness section): the cards without the page.
+  final bool embedded;
   @override
   ConsumerState<CardioLoadScreen> createState() => _CardioLoadState();
 }
@@ -56,7 +59,9 @@ class _CardioLoadState extends ConsumerState<CardioLoadScreen> {
     final t = ref.watch(todayProvider).value;
     final all = ref.watch(loadHistoryProvider).value;
     if (t == null || all == null) {
-      return Scaffold(backgroundColor: context.c.bg);
+      return widget.embedded
+          ? const SizedBox(height: 300)
+          : Scaffold(backgroundColor: context.c.bg);
     }
     final c = context.c, s = context.s;
     final l = t.load;
@@ -82,297 +87,302 @@ class _CardioLoadState extends ConsumerState<CardioLoadScreen> {
       sc.LoadStatus.overreaching =>
         'This week is $p% above your normal. That’s more than your body is used to; recovery usually dips next.',
     };
-    return TempoPage(
-      children: [
-        DetailHeader(
-          title: 'Cardio load',
-          trailing: TempoIconButton(
-            TempoIcons.info,
-            label: 'What is cardio load?',
-            stroke: 1.75,
-            onTap: () => _explain(context, l),
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${loadGlyph(l.status)} ${loadWord(l.status)}',
-              style: TempoType.scoreL.copyWith(
-                fontSize: 44,
-                height: 48 / 44,
-                fontWeight: FontWeight.w400,
-                letterSpacing: -1.3,
-                color: col,
-              ),
+    return pageOrBody(
+      embedded: widget.embedded,
+      TempoPage(
+        children: [
+          DetailHeader(
+            title: 'Cardio load',
+            trailing: TempoIconButton(
+              TempoIcons.info,
+              label: 'What is cardio load?',
+              stroke: 1.75,
+              onTap: () => _explain(context, l),
             ),
-            const SizedBox(height: 8),
-            Text(lead, style: TempoType.body.c(c.text2)),
-          ],
-        ),
-        Semantics(
-          label: 'Status scale',
-          child: Column(
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 20,
-                child: LayoutBuilder(
-                  builder: (context, box) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 6,
-                        child: Row(
-                          children: [
-                            for (final (i, col2) in [
-                              s.loadDetraining,
-                              s.loadMaintaining,
-                              s.loadBuilding,
-                              s.loadOverreaching,
-                            ].indexed) ...[
-                              if (i > 0) const SizedBox(width: 4),
-                              Expanded(
-                                child: Opacity(
-                                  opacity: i == idx ? 1 : .28,
-                                  child: Container(
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: col2,
-                                      borderRadius: BorderRadius.horizontal(
-                                        left: Radius.circular(i == 0 ? 4 : 0),
-                                        right: Radius.circular(i == 3 ? 4 : 0),
+              Text(
+                '${loadGlyph(l.status)} ${loadWord(l.status)}',
+                style: TempoType.scoreL.copyWith(
+                  fontSize: 44,
+                  height: 48 / 44,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: -1.3,
+                  color: col,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(lead, style: TempoType.body.c(c.text2)),
+            ],
+          ),
+          Semantics(
+            label: 'Status scale',
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 20,
+                  child: LayoutBuilder(
+                    builder: (context, box) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 6,
+                          child: Row(
+                            children: [
+                              for (final (i, col2) in [
+                                s.loadDetraining,
+                                s.loadMaintaining,
+                                s.loadBuilding,
+                                s.loadOverreaching,
+                              ].indexed) ...[
+                                if (i > 0) const SizedBox(width: 4),
+                                Expanded(
+                                  child: Opacity(
+                                    opacity: i == idx ? 1 : .28,
+                                    child: Container(
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: col2,
+                                        borderRadius: BorderRadius.horizontal(
+                                          left: Radius.circular(i == 0 ? 4 : 0),
+                                          right: Radius.circular(
+                                            i == 3 ? 4 : 0,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ),
-                      if (pos != null)
-                        Positioned(
-                          left: pos * box.maxWidth - 2,
-                          top: 0,
-                          width: 4,
-                          height: 20,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: c.text1,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
                           ),
                         ),
-                    ],
+                        if (pos != null)
+                          Positioned(
+                            left: pos * box.maxWidth - 2,
+                            top: 0,
+                            width: 4,
+                            height: 20,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: c.text1,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (final x in [
-                    '↘ Detraining',
-                    '● Maintaining',
-                    '↗ Building',
-                    '⚠ Overreaching',
-                  ])
-                    Expanded(
-                      child: Text(x, style: TempoType.caption.c(c.text3)),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        TempoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(switch (_weeks) {
-                      26 => 'Last 6 months',
-                      52 => 'Last year',
-                      _ => 'Last $_weeks weeks',
-                    }, style: TempoType.label.c(c.text1)),
-                  ),
-                  TempoSegmented<int>(
-                    width: 184,
-                    height: 32,
-                    values: const [8, 12, 26, 52],
-                    labels: const ['8w', '12w', '6m', '1y'],
-                    selected: _weeks,
-                    onChanged: (v) => setState(() => _weeks = v),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (hist.length < 2)
-                const TempoEmpty(
-                  'Load adds up a week, so the trend starts after your first 7 days.',
-                  kind: EmptyKind.trend,
-                )
-              else
-                SvgChart(
-                  height: 220,
-                  semantics: '7-day load against your productive range',
-                  draw: (ink, box) {
-                    final vals = [
-                      for (final h in hist) ...[
-                        h.acute,
-                        h.chronic * 1.3,
-                        h.chronic * .8,
-                      ],
-                    ];
-                    final hi = vals.reduce((a, b) => a > b ? a : b) * 1.05,
-                        lo = vals.reduce((a, b) => a < b ? a : b) * .9;
-                    double y(double v) =>
-                        206 - (v - lo) / (hi - lo == 0 ? 1 : hi - lo) * 190;
-                    double x(int i) => i * 520 / (hist.length - 1);
-                    ink.area(
-                      [
-                        for (final (i, h) in hist.indexed)
-                          Offset(x(i), y(h.chronic * 1.3)),
-                      ],
-                      [
-                        for (final (i, h) in hist.indexed)
-                          Offset(x(i), y(h.chronic * .8)),
-                      ],
-                      ink.s.loadBuilding,
-                      .12,
-                    );
-                    ink.polyline(
-                      [
-                        for (final (i, h) in hist.indexed)
-                          Offset(x(i), y(h.chronic)),
-                      ],
-                      ink.c.text3,
-                      w: 2,
-                      dash: [6, 6],
-                    );
-                    ink.polyline(
-                      [
-                        for (final (i, h) in hist.indexed)
-                          Offset(x(i), y(h.acute)),
-                      ],
-                      ink.c.text1,
-                      w: 3,
-                    );
-                    ink.ring(
-                      Offset(x(hist.length - 1), y(hist.last.acute)),
-                      9,
-                      col,
-                      w: 3,
-                      inside: ink.c.surface1,
-                    );
-                    ink.line(
-                      const Offset(0, 216),
-                      const Offset(520, 216),
-                      ink.c.line,
-                    );
-                    ink.text(
-                      dm(
-                        DateTime.now().subtract(
-                          Duration(days: 7 * (hist.length - 1)),
-                        ),
-                      ),
-                      const Offset(0, 210),
-                      size: 16,
-                    );
-                    ink.text(
-                      'This week',
-                      const Offset(520, 210),
-                      size: 16,
-                      align: TextAlign.right,
-                    );
-                  },
-                ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 14,
-                runSpacing: 6,
-                children: [
-                  Legend(c.text1, 'This week', width: 14, height: 2),
-                  Legend(
-                    c.text3,
-                    'Your 6-week normal',
-                    width: 14,
-                    dashed: true,
-                  ),
-                  Legend(
-                    s.loadBuilding.withValues(alpha: .3),
-                    'Productive range',
-                    width: 14,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Hair(),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Stat(
-                      'This week',
-                      '${l.acute.round()}',
-                      unit: ' /day',
-                    ),
-                  ),
-                  Expanded(
-                    child: Stat(
-                      '6-week normal',
-                      '${l.chronic.round()}',
-                      unit: ' /day',
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        Section(
-          title: 'What to do this week',
-          child: CardList(
-            children: [
-              for (final (i, a) in loadAdvice(l.status, l).indexed)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 14,
-                        child: Text(
-                          '${i + 1}',
-                          style: TempoType.label.c(c.text3),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final x in [
+                      '↘ Detraining',
+                      '● Maintaining',
+                      '↗ Building',
+                      '⚠ Overreaching',
+                    ])
                       Expanded(
-                        child: Text(a, style: TempoType.body.c(c.text1)),
+                        child: Text(x, style: TempoType.caption.c(c.text3)),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TempoButton(
-            'What is cardio load?',
-            kind: ButtonKind.ghost,
-            icon: TempoIcons.info,
-            onTap: () => _explain(context, l),
+          TempoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(switch (_weeks) {
+                        26 => 'Last 6 months',
+                        52 => 'Last year',
+                        _ => 'Last $_weeks weeks',
+                      }, style: TempoType.label.c(c.text1)),
+                    ),
+                    TempoSegmented<int>(
+                      width: 184,
+                      height: 32,
+                      values: const [8, 12, 26, 52],
+                      labels: const ['8w', '12w', '6m', '1y'],
+                      selected: _weeks,
+                      onChanged: (v) => setState(() => _weeks = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (hist.length < 2)
+                  const TempoEmpty(
+                    'Load adds up a week, so the trend starts after your first 7 days.',
+                    kind: EmptyKind.trend,
+                  )
+                else
+                  SvgChart(
+                    height: 220,
+                    semantics: '7-day load against your productive range',
+                    draw: (ink, box) {
+                      final vals = [
+                        for (final h in hist) ...[
+                          h.acute,
+                          h.chronic * 1.3,
+                          h.chronic * .8,
+                        ],
+                      ];
+                      final hi = vals.reduce((a, b) => a > b ? a : b) * 1.05,
+                          lo = vals.reduce((a, b) => a < b ? a : b) * .9;
+                      double y(double v) =>
+                          206 - (v - lo) / (hi - lo == 0 ? 1 : hi - lo) * 190;
+                      double x(int i) => i * 520 / (hist.length - 1);
+                      ink.area(
+                        [
+                          for (final (i, h) in hist.indexed)
+                            Offset(x(i), y(h.chronic * 1.3)),
+                        ],
+                        [
+                          for (final (i, h) in hist.indexed)
+                            Offset(x(i), y(h.chronic * .8)),
+                        ],
+                        ink.s.loadBuilding,
+                        .12,
+                      );
+                      ink.polyline(
+                        [
+                          for (final (i, h) in hist.indexed)
+                            Offset(x(i), y(h.chronic)),
+                        ],
+                        ink.c.text3,
+                        w: 2,
+                        dash: [6, 6],
+                      );
+                      ink.polyline(
+                        [
+                          for (final (i, h) in hist.indexed)
+                            Offset(x(i), y(h.acute)),
+                        ],
+                        ink.c.text1,
+                        w: 3,
+                      );
+                      ink.ring(
+                        Offset(x(hist.length - 1), y(hist.last.acute)),
+                        9,
+                        col,
+                        w: 3,
+                        inside: ink.c.surface1,
+                      );
+                      ink.line(
+                        const Offset(0, 216),
+                        const Offset(520, 216),
+                        ink.c.line,
+                      );
+                      ink.text(
+                        dm(
+                          DateTime.now().subtract(
+                            Duration(days: 7 * (hist.length - 1)),
+                          ),
+                        ),
+                        const Offset(0, 210),
+                        size: 16,
+                      );
+                      ink.text(
+                        'This week',
+                        const Offset(520, 210),
+                        size: 16,
+                        align: TextAlign.right,
+                      );
+                    },
+                  ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
+                  children: [
+                    Legend(c.text1, 'This week', width: 14, height: 2),
+                    Legend(
+                      c.text3,
+                      'Your 6-week normal',
+                      width: 14,
+                      dashed: true,
+                    ),
+                    Legend(
+                      s.loadBuilding.withValues(alpha: .3),
+                      'Productive range',
+                      width: 14,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Hair(),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Stat(
+                        'This week',
+                        '${l.acute.round()}',
+                        unit: ' /day',
+                      ),
+                    ),
+                    Expanded(
+                      child: Stat(
+                        '6-week normal',
+                        '${l.chronic.round()}',
+                        unit: ' /day',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+          Section(
+            title: 'What to do this week',
+            child: CardList(
+              children: [
+                for (final (i, a) in loadAdvice(l.status, l).indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          child: Text(
+                            '${i + 1}',
+                            style: TempoType.label.c(c.text3),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(a, style: TempoType.body.c(c.text1)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TempoButton(
+              'What is cardio load?',
+              kind: ButtonKind.ghost,
+              icon: TempoIcons.info,
+              onTap: () => _explain(context, l),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
