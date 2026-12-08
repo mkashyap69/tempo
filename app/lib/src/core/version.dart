@@ -1,8 +1,8 @@
 /// The app's version, shown at the bottom of You so a build can be told
 /// apart at a glance. Must match `version:` in app/pubspec.yaml (a test
 /// checks); bump both with every change (AGENTS.md → Versioning).
-const appVersion = '0.21.6';
-const appBuild = 30;
+const appVersion = '0.22.0';
+const appBuild = 31;
 
 /// What this version line of the UI is called.
 const appUiLabel = 'Air UI';

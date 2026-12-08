@@ -10,6 +10,7 @@ import '../core/coach_service.dart';
 import '../core/format.dart';
 import '../core/profile.dart';
 import '../core/today.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -180,6 +181,9 @@ class WorkoutDetailScreen extends ConsumerWidget {
     return TempoPage(
       gap: 22,
       bottom: 24,
+      // Tempo Air: the session's name and its three numbers on the sky.
+      heroCount: p.isRest ? 2 : 3,
+      skyTint: p.isRest ? s.recHigh : s.strain[2],
       // v3 (canvas "Session"): Start, with Move or skip beside it.
       footer: p.isRest
           ? null
@@ -251,24 +255,26 @@ class WorkoutDetailScreen extends ConsumerWidget {
             'Today is a rest day. A walk is fine; keep strain under the cap.',
           )
         else ...[
-          Row(
-            children: [
-              Expanded(child: Stat('Duration', '${p.minutes}', unit: ' min')),
-              Expanded(
-                child: Stat(
-                  'Zones',
-                  p.zones.replaceAll('Z1–', 'Z2–').replaceAll('Z2–Z2', 'Z2'),
-                ),
-              ),
-              Expanded(
-                child: Stat(
-                  'Adds strain',
-                  '+${lo.round()}–${hi.round()}',
-                  color: s.strain[2],
-                ),
-              ),
-            ],
-          ),
+          GlassStats([
+            GlassStat(
+              '${p.minutes}',
+              'DURATION',
+              sub: 'min',
+              icon: TempoIcons.clock,
+            ),
+            GlassStat(
+              p.zones.replaceAll('Z1–', 'Z2–').replaceAll('Z2–Z2', 'Z2'),
+              'ZONES',
+              icon: TempoIcons.heartRate,
+              color: s.recHigh,
+            ),
+            GlassStat(
+              '+${lo.round()}–${hi.round()}',
+              'STRAIN',
+              icon: TempoIcons.zone,
+              color: s.strain[2],
+            ),
+          ]),
           TempoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

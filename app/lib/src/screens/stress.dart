@@ -8,6 +8,7 @@ import '../core/data_source.dart';
 import '../core/format.dart';
 import '../core/minutes.dart';
 import '../design/chart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -211,6 +212,16 @@ class _StressScreenState extends ConsumerState<StressScreen> {
     final picked = _picked;
 
     return TempoPage(
+      // Tempo Air: the day, its stepper and the average on the sky, in
+      // the colour of the day's level.
+      heroCount: 3,
+      skyTint: avg == null
+          ? null
+          : avg < sc.stressMedium
+          ? s.recHigh
+          : avg < sc.stressHigh
+          ? s.recMid
+          : s.recLow,
       children: [
         DetailHeader(
           title: d.fromHr ? 'Stress' : 'Stress index',
@@ -219,9 +230,10 @@ class _StressScreenState extends ConsumerState<StressScreen> {
         ),
         Row(
           children: [
-            TempoIconButton(
+            GlassIconButton(
               TempoIcons.back,
               label: 'Previous day',
+              size: 36,
               onTap: () => _shift(-1),
             ),
             Expanded(
@@ -231,9 +243,10 @@ class _StressScreenState extends ConsumerState<StressScreen> {
                 style: TempoType.label.c(c.text1),
               ),
             ),
-            TempoIconButton(
+            GlassIconButton(
               TempoIcons.chevron,
               label: 'Next day',
+              size: 36,
               onTap: isToday ? null : () => _shift(1),
             ),
           ],

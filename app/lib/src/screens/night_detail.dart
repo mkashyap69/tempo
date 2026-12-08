@@ -5,7 +5,9 @@ import 'package:store/store.dart' as st;
 
 import '../core/format.dart';
 import '../design/chart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
+import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import 'sleep.dart';
@@ -47,9 +49,52 @@ class NightDetailScreen extends ConsumerWidget {
       }
     }
     final spo2 = n.spo2;
+    final asleep = n.session.asleep;
     return TempoPage(
+      // Tempo Air: the night's length and its three numbers on the sky.
+      heroCount: 2,
+      skyTint: s.sleepChannel,
       children: [
         header,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Overline('Asleep', color: s.sleepChannel),
+            const SizedBox(height: 4),
+            Text(
+              hmShort(asleep.inMinutes / 60),
+              style: TempoType.hero.c(c.text1).tnum,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${clockOf(n.start)} → ${clockOf(n.end)}',
+              style: TempoType.body.c(c.text2).tnum,
+            ),
+            const SizedBox(height: 16),
+            GlassStats([
+              GlassStat(
+                '${n.latency}',
+                'TO SLEEP',
+                sub: 'min',
+                icon: TempoIcons.bedtime,
+                color: s.sleepChannel,
+              ),
+              GlassStat(
+                '${n.wakeUps.length}',
+                'WAKE-UPS',
+                icon: TempoIcons.alert,
+                color: s.sleepAwake,
+              ),
+              GlassStat(
+                '${n.awake.inMinutes}',
+                'AWAKE',
+                sub: 'min',
+                icon: TempoIcons.clock,
+                color: s.sleepAwake,
+              ),
+            ]),
+          ],
+        ),
         Section(
           title: 'Stages · vs your typical night',
           child: Column(
@@ -161,23 +206,6 @@ class NightDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-        Row(
-          children: [
-            for (final (i, (k, v, u)) in [
-              ('Fell asleep', '${n.latency}', ' min'),
-              ('Wake-ups', '${n.wakeUps.length}', ''),
-              ('Awake', '${n.awake.inMinutes}', ' min'),
-            ].indexed) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(
-                child: TempoCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Stat(k, v, unit: u),
-                ),
-              ),
-            ],
-          ],
         ),
         CardList(
           children: [

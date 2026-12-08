@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
@@ -10,6 +11,7 @@ import '../core/coach_service.dart';
 import '../core/format.dart';
 import '../core/data_source.dart';
 import '../core/minutes.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -75,27 +77,29 @@ class _DayTimelineState extends ConsumerState<DayTimelineScreen> {
     return TempoPage(
       gap: 14,
       bottom: 40,
+      heroCount: 2,
+      skyTint: s.sleepChannel,
       children: [
         DetailHeader(
           title: '',
           center: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TempoIconButton(
+              GlassIconButton(
                 TempoIcons.back,
                 label: 'Previous day',
-                size: 18,
-                color: c.text2,
+                size: 32,
                 onTap: () => setState(
                   () => _day = _day.subtract(const Duration(days: 1)),
                 ),
               ),
+              const SizedBox(width: 10),
               Text(dayShort(_day), style: TempoType.label.c(c.text1)),
-              TempoIconButton(
+              const SizedBox(width: 10),
+              GlassIconButton(
                 TempoIcons.chevron,
                 label: 'Next day',
-                size: 18,
-                color: c.text2,
+                size: 32,
                 onTap: isToday
                     ? null
                     : () => setState(
@@ -105,6 +109,33 @@ class _DayTimelineState extends ConsumerState<DayTimelineScreen> {
             ],
           ),
         ),
+        // Tempo Air: the day's totals on the sky, the hours in the sheet.
+        GlassStats([
+          GlassStat(
+            d == null
+                ? '—'
+                : hmShort(d.decoded.where((m) => m.stage.asleep).length / 60),
+            'ASLEEP',
+            icon: TempoIcons.sleep,
+            color: s.sleepChannel,
+          ),
+          GlassStat(
+            d == null
+                ? '—'
+                : NumberFormat.decimalPattern().format(
+                    d.minutes.fold<int>(0, (a, m) => a + m.steps),
+                  ),
+            'STEPS',
+            icon: TempoIcons.steps,
+            color: s.recHigh,
+          ),
+          GlassStat(
+            d == null ? '—' : '${d.workouts.length}',
+            'WORKOUTS',
+            icon: TempoIcons.sport,
+            color: s.strain[2],
+          ),
+        ]),
         Container(
           padding: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
