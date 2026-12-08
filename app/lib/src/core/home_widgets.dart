@@ -89,10 +89,20 @@ Map<String, Object?> dayWidgetData(TodayData t, {int? steps}) {
   final call = callFor(t);
   final goal = t.profile.effectiveStepGoal;
   final target = t.target;
+  final word = callWordFor(t);
+  final why = sc.reasonShort(call.reason);
+  final rec = t.recovery;
   return {
     'call_lead': call.lead,
     'call_rest': call.rest,
     'call_tone': call.tone.name,
+    // Tempo Air (0.21.0): the word on the sky and one short reason.
+    'call_word': word == null ? '' : sc.callWordLabel(word),
+    'call_line': why.isNotEmpty
+        ? why[0].toUpperCase() + why.substring(1)
+        : rec == null || t.calibrating
+        ? ''
+        : '${recoveryWord(rec)} · ${rec.round()}%',
     'steps_value': steps == null ? '—' : grouped(steps),
     'steps_goal': grouped(goal),
     'steps_fill': steps == null

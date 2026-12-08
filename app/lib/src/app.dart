@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -432,29 +433,36 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       backgroundColor: c.bg,
       body: Stack(
         children: [
+          // Tempo Air: pages run to the bottom edge and the tab bar floats
+          // over them, so each page's bottom inset makes room for the pill.
           Positioned.fill(
-            bottom: 49 + bottom,
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                TodayScreen(onTab: select),
-                const CoachScreen(),
-                const TrendsScreen(tab: true),
-                const SettingsScreen(),
-              ],
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: MediaQuery.of(context).padding
+                    .copyWith(bottom: bottom + _navClearance),
+              ),
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  TodayScreen(onTab: select),
+                  const CoachScreen(),
+                  const TrendsScreen(tab: true),
+                  const SettingsScreen(),
+                ],
+              ),
             ),
           ),
           if (live != null && live.phase != LivePhase.ended)
             Positioned(
               left: 20,
               right: 20,
-              bottom: 49 + bottom + 16,
+              bottom: _navClearance + bottom + 4,
               child: _LivePill(state: live),
             ),
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
+            left: 16,
+            right: 16,
+            bottom: bottom + (bottom > 0 ? 4 : 14),
             child: _NavBar(
               tab: _tab,
               onTab: select,
@@ -470,6 +478,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   }
 }
 
+/// Room the floating tab bar takes above the system inset.
+const double _navClearance = 84;
+
+/// Tempo Air's tab bar: a dark pill floating over the page, labelled tabs
+/// around a white rounded-square start / log button.
 class _NavBar extends StatelessWidget {
   const _NavBar({required this.tab, required this.onTab, required this.onAdd});
   final int tab;
@@ -477,25 +490,22 @@ class _NavBar extends StatelessWidget {
   final VoidCallback onAdd;
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    const ink = Color(0xFFFFFFFF);
+    const dim = Color(0x8CFFFFFF);
     Widget item(int i) {
       final t = _tabs[i];
+      final on = i == tab;
       return Expanded(
         child: Pressable(
           label: t.label,
-          selected: i == tab,
+          selected: on,
           onTap: () => onTab(i),
           child: SizedBox(
-            height: 43,
+            height: 64,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 3),
-                TempoIcon(
-                  t.icon,
-                  size: 24,
-                  color: i == tab ? c.text1 : c.text3,
-                ),
+                TempoIcon(t.icon, size: 22, color: on ? ink : dim),
                 const SizedBox(height: 3),
                 Text(
                   t.label,
@@ -504,9 +514,9 @@ class _NavBar extends StatelessWidget {
                     fontFamily: TempoType.family,
                     fontSize: 10,
                     height: 1.2,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
                     letterSpacing: .1,
-                    color: i == tab ? c.text1 : c.text3,
+                    color: on ? ink : dim,
                   ),
                 ),
               ],
@@ -516,50 +526,51 @@ class _NavBar extends StatelessWidget {
       );
     }
 
-    return Container(
-      height: 49 + MediaQuery.of(context).padding.bottom,
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border(top: BorderSide(color: c.line)),
-      ),
-      alignment: Alignment.topCenter,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          item(0),
-          item(1),
-          // Same height as a tab, centred on the icon-and-label block.
-          Expanded(
-            child: SizedBox(
-              height: 43,
-              child: Center(
-                child: Pressable(
-                  label: 'Start or log',
-                  onTap: onAdd,
-                  // v3: a rounded square, the one solid thing in the bar.
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: c.text1,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    alignment: Alignment.center,
-                    child: TempoIcon(
-                      TempoIcons.plus,
-                      size: 20,
-                      color: c.textInverse,
-                      stroke: 2.25,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xE6121417),
+            borderRadius: BorderRadius.circular(34),
+            border: Border.all(color: const Color(0x1FFFFFFF)),
+          ),
+          child: Row(
+            children: [
+              item(0),
+              item(1),
+              Expanded(
+                child: Center(
+                  child: Pressable(
+                    label: 'Start or log',
+                    onTap: onAdd,
+                    // The one solid white thing in the bar.
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: ink,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: const TempoIcon(
+                        TempoIcons.plus,
+                        size: 22,
+                        color: Color(0xFF121417),
+                        stroke: 2.4,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+              item(2),
+              item(3),
+            ],
           ),
-          item(2),
-          item(3),
-        ],
+        ),
       ),
     );
   }

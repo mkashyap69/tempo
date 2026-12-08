@@ -125,6 +125,8 @@ class StrainScreen extends ConsumerWidget {
 
     return TempoPage(
       gap: 22,
+      heroCount: 2, // Tempo Air: the number on the sky
+      skyTint: context.s.strain[2],
       children: [
         DetailHeader(
           title: 'Strain',

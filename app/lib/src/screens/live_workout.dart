@@ -13,6 +13,7 @@ import '../core/session_story.dart';
 import '../core/share_card.dart';
 import '../core/route_tracker.dart' show DistanceSource, RoutePoint;
 import '../design/beating_heart.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/meter.dart';
@@ -85,9 +86,23 @@ class LiveWorkoutScreen extends ConsumerWidget {
       return Scaffold(backgroundColor: c.bg);
     }
     if (s.phase == LivePhase.ended) return _Summary(s: s);
+    // Tempo Air: the session runs over the sky, tinted by the zone.
     return Scaffold(
       backgroundColor: c.bg,
-      body: _Live(s: s),
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AirSky(
+              height: 520,
+              tint: s.zone == 0 ? null : context.s.zoneColor(s.zone),
+            ),
+          ),
+          _Live(s: s),
+        ],
+      ),
     );
   }
 }
@@ -1337,6 +1352,8 @@ class _SummaryState extends ConsumerState<_Summary> {
     final inTarget = t != null && !t.cap && t.contains(s.dayStrain);
     final n = ref.read(liveSessionProvider.notifier);
     return TempoPage(
+      heroCount: 2, // Tempo Air: how it went, on the sky
+      skyTint: sc0.strain[2],
       children: [
         SizedBox(
           height: 44,

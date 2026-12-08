@@ -243,40 +243,196 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
     context,
     builder: (ctx) {
       final c = ctx.c;
-      Widget row(String key, String title, String sub) =>
-          ListRow(title, sub: sub, onTap: () => Navigator.pop(ctx, key));
+      final sx = ctx.s;
+      final plan = ref.read(todayProvider).value?.plan;
+      final planned = plan != null && !plan.isRest ? plan.title : null;
+      final r = ref.read(todayProvider).value?.recovery;
+      final tint = r == null ? sx.recHigh : sx.recoveryFor(r);
+      // Tempo Air: a tile for each thing to log, icon over two lines.
+      Widget tile(String key, String icon, String title, String sub) =>
+          Expanded(
+            child: Pressable(
+              label: title,
+              onTap: () => Navigator.pop(ctx, key),
+              child: Container(
+                height: 104,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: c.surface2,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TempoIcon(icon, size: 20, color: c.text1),
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TempoType.label.c(c.text1),
+                    ),
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TempoType.caption.c(c.text3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Start or log', style: TempoType.titleL.c(c.text1)),
           const SizedBox(height: 16),
-          TempoButton(
-            'Start a workout',
-            icon: TempoIcons.play,
-            expand: true,
+          // Today's session first, as one card with the play button.
+          Pressable(
+            label: 'Start a workout',
             onTap: () => Navigator.pop(ctx, 'start'),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(tint.withValues(alpha: .28), c.surface2),
+                    c.surface2,
+                  ],
+                ),
+                border: Border.all(color: tint.withValues(alpha: .35)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Overline(
+                          planned == null ? 'Open session' : 'Today’s plan',
+                          color: tint,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          planned ?? 'Start a workout',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TempoType.titleM.c(c.text1),
+                        ),
+                        if (planned != null)
+                          Text(
+                            'Start a workout',
+                            style: TempoType.caption.c(c.text2),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: c.text1,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: TempoIcon(
+                      TempoIcons.play,
+                      size: 20,
+                      color: c.textInverse,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           if (quick.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             // D3: one tap starts an open session of what you do most.
             Row(
               children: [
                 for (final (i, sp) in quick.indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
-                    child: TempoButton(
-                      sportLabel(sp),
-                      small: true,
-                      kind: ButtonKind.secondary,
-                      expand: true,
+                    child: Pressable(
+                      label: sportLabel(sp),
                       onTap: () => Navigator.pop(ctx, 'quick:${sp.name}'),
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: c.surface2,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TempoIcon(
+                              sportIcon(sp.name),
+                              size: 16,
+                              color: c.text1,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                sportLabel(sp),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TempoType.label.c(c.text1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ],
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          const Overline('Log'),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              tile(
+                'strength',
+                TempoIcons.strength,
+                'Log strength',
+                'Sets, reps, weight',
+              ),
+              const SizedBox(width: 8),
+              tile(
+                'add',
+                TempoIcons.edit,
+                'Add an activity',
+                'Your watch missed it',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              tile(
+                'checkin',
+                TempoIcons.journal,
+                'Check in',
+                'Yesterday’s journal',
+              ),
+              const SizedBox(width: 8),
+              tile(
+                'pause',
+                TempoIcons.calendar,
+                'Not today',
+                'Ill or travelling',
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           const Overline('Tag now'),
           const SizedBox(height: 8),
           Wrap(
@@ -296,22 +452,6 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
           Text(
             'Goes in today’s journal at this time, for the insights.',
             style: TempoType.caption.c(c.text3),
-          ),
-          const SizedBox(height: 14),
-          CardList(
-            children: [
-              row('strength', 'Log strength', 'Sets, reps and weight'),
-              const Hair(),
-              row(
-                'add',
-                'Add an activity',
-                'Something your watch didn’t record',
-              ),
-              const Hair(),
-              row('checkin', 'Check in', 'Yesterday’s journal'),
-              const Hair(),
-              row('pause', 'Not today', 'Ill or travelling: pause the plan'),
-            ],
           ),
           const SizedBox(height: 8),
         ],

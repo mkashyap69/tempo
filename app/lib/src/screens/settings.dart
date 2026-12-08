@@ -700,6 +700,7 @@ class SettingsScreen extends ConsumerWidget {
     return TempoPage(
       gap: 22,
       bottom: 100,
+      heroCount: 2, // Tempo Air: you and your source on the sky
       children: [
         SizedBox(
           height: 44,

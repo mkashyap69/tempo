@@ -363,6 +363,14 @@ class TempoNotifications implements NotificationSink {
         icon: 'ic_stat_tempo',
         visibility: NotificationVisibility.private,
         groupKey: 'tempo.coach',
+        // Tempo Air (0.21.0): the whole line shows when expanded, the mark
+        // takes the call's teal, and the brief is labelled as the call.
+        styleInformation: BigTextStyleInformation(
+          n.body,
+          contentTitle: n.title,
+        ),
+        color: const Color(0xFF3CCBC0),
+        subText: n.kind == sc.NudgeKind.brief ? 'Today’s call' : null,
         timeoutAfter: n.kind == sc.NudgeKind.rpe
             ? const Duration(hours: 6).inMilliseconds
             : null,

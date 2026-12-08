@@ -47,6 +47,21 @@ each board to the code that implements it.
 | Design boards review (D1: every kind of day, reveal and moments, details, native touches, beta) | Move or skip `screens/move_skip.dart`; reveal, earlier days and moments `screens/today_more.dart`; rings explainer `screens/today_charts.dart` (`showRingsExplainer`); Week story `screens/week_story.dart`; Feedback `screens/feedback.dart` |
 | States × screens | rules applied per screen; covered by `app/test/screens_test.dart` |
 
+## Tempo Air (claude.ai artifact `RpsFfNG6RCa1ZBTYDuhowQ`, 0.21.0)
+
+The Air canvas restyles v3; v3's boards below still define content.
+
+| Board | Code |
+| --- | --- |
+| System: sky, glass, sheet, tab bar | `design/air.dart` (`AirSky`, `AirFrame`, `Glass`, `GlassChip`, `GlassStats`, `AirSheet`, `AirHero`, `PlayButton`), `design/tokens.dart` (`airTheme`, `airLightTheme`), `TempoPage(hero:, heroCount:)`, `app.dart` (`_NavBar`) |
+| Today | `screens/today_air.dart` (`AirTodayHero`), `TodayRings(air: true)`, `CallCard(showWord: false)` |
+| Recovery, Sleep, Strain, Tempo Age, Fuel, Insight, Week | each screen's `TempoPage(heroCount: 2)` |
+| Train, Health, You | `screens/coach.dart`, `screens/trends.dart`, `screens/settings.dart` (`heroCount`) |
+| Live run / strength, Summary | `screens/live_workout.dart` (sky behind the session; `_Summary` hero) |
+| Start / Log | `screens/nav.dart` (`showStartSheet`) |
+| Welcome | `screens/onboarding.dart` (sky behind every step) |
+| Lock screen, widgets, notification | `android/.../TempoWidgets.kt` and `res/layout/tempo_widget_*.xml`, `ios/TempoWidget/TempoWidget.swift`, `core/home_widgets.dart` (`call_word`, `call_line`), `core/coach_notifier.dart` (brief), `core/notifications.dart` |
+
 ## v3 (claude.ai artifact `EJZX9kuSQtciU4a9ta8MTy`)
 
 | Board | Code |

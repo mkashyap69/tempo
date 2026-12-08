@@ -5,7 +5,7 @@ import 'package:scoring/scoring.dart' as sc;
 import 'package:store/store.dart' as st;
 
 import '../core/data_source.dart';
-import '../core/demo.dart' show demoMode, healthReader;
+import '../core/demo.dart' show healthReader;
 import '../core/feel.dart';
 import '../core/format.dart';
 import '../core/profile.dart' show Keys;
@@ -48,6 +48,7 @@ import 'recovery.dart';
 import 'shared.dart';
 import 'weather_backdrop.dart';
 import 'workout_detail.dart';
+import 'today_air.dart';
 import 'today_charts.dart';
 import 'today_more.dart';
 
@@ -89,6 +90,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         children: pastDayChildren(context, ref, back),
       );
     }
+    final (hero, body) = TodayBody.build(
+      context,
+      ref,
+      t,
+      sync: sync,
+      paired: paired,
+      noPermission: noPermission,
+      source: source,
+    );
+    final r = t.recovery;
+    final skyTint = r == null || t.calibrating
+        ? null
+        : context.s.recoveryFor(r);
     final page = TempoPage(
       gap: 14, // v3: the canvas's tighter rhythm between cards
       bottom: 140, // clear the start button over the last row
@@ -114,15 +128,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               return ref.read(syncProvider.notifier).syncNow();
             }
           : null,
-      children: TodayBody.build(
-        context,
-        ref,
-        t,
-        sync: sync,
-        paired: paired,
-        noPermission: noPermission,
-        source: source,
-      ),
+      hero: hero,
+      skyTint: skyTint,
+      children: body,
     );
     return MiniRingsScope(report: _report, child: page);
   }
@@ -154,7 +162,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
 /// Today's content, also used by tests and the light/dark variants.
 abstract final class TodayBody {
-  static List<Widget> build(
+  /// The sky hero, then the sheet's cards.
+  static (Widget, List<Widget>) build(
     BuildContext context,
     WidgetRef ref,
     TodayData t, {
@@ -163,7 +172,6 @@ abstract final class TodayBody {
     required bool noPermission,
     DataSource source = DataSource.band,
   }) {
-    final c = context.c;
     final noData = !paired || noPermission;
     final failed =
         !sync.running &&
@@ -386,6 +394,7 @@ abstract final class TodayBody {
       noData: noData,
       health: source.isHealth,
       onWhy: noData || t.firstDay ? null : () => showWhySheet(context, t),
+      showWord: false, // Tempo Air: the word is on the sky
     );
     // Rating the morning (and Replay) draws the rings in again.
     // P9: the anchor shows the mini rings once these scroll away.
@@ -395,6 +404,7 @@ abstract final class TodayBody {
         t: t,
         noData: noData,
         dim: dim,
+        air: true,
       ),
     );
 
@@ -516,7 +526,7 @@ abstract final class TodayBody {
     );
     final List<Widget> body;
     if (noData) {
-      body = [rings, call];
+      body = [call];
     } else {
       switch (phase) {
         case sc.DayPhase.newcomer:
@@ -529,7 +539,6 @@ abstract final class TodayBody {
                 showDone: morning,
                 recovery: t.stale ? null : t.recovery,
               ),
-            rings,
             call,
             LearningCard(t: t, checkins: checkins),
             if (!t.firstDay) LessonCard(t: t),
@@ -545,7 +554,6 @@ abstract final class TodayBody {
                 showDone: morning,
                 recovery: t.stale ? null : t.recovery,
               ),
-            rings,
             if (evening) TonightCard(t: t) else call,
             if (!evening) RoughNightCard(t: t),
             const FocusCard(),
@@ -570,7 +578,6 @@ abstract final class TodayBody {
                 showDone: morning,
                 recovery: t.stale ? null : t.recovery,
               ),
-            rings,
             call,
             RoughNightCard(t: t),
             const FocusCard(),
@@ -586,7 +593,6 @@ abstract final class TodayBody {
           ];
         case sc.DayPhase.done:
           body = [
-            rings,
             call,
             const FocusCard(),
             const CoachSuggestCard(),
@@ -600,7 +606,6 @@ abstract final class TodayBody {
           ];
         case sc.DayPhase.evening:
           body = [
-            rings,
             TonightCard(t: t),
             const FocusCard(),
             if (!done) ?session,
@@ -609,89 +614,28 @@ abstract final class TodayBody {
       }
     }
 
-    return [
-      // Header
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Overline(dayLong(t.day)),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Today',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TempoType.titleM.c(c.text1),
-                        ),
-                      ),
-                      // P7: never mistaken for real data.
-                      if (demoMode) ...[
-                        const SizedBox(width: 8),
-                        const TempoBadge('Demo', small: true),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (!noData) const DayStepper(),
-            const SizedBox(width: 4),
-            Pressable(
-              label: 'Sync now',
-              onTap: paired
-                  ? () => ref.read(syncProvider.notifier).syncNow()
-                  : null,
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(TempoRadii.pill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TempoIcon(
-                      source.isHealth
-                          ? TempoIcons.heartRate
-                          : TempoIcons.bandPill,
-                      size: 14,
-                      color: c.text2,
-                      stroke: 2,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      syncText,
-                      style: TextStyle(
-                        fontFamily: TempoType.family,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: c.text2,
-                      ).tnum,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      if (sync.running) _SyncProgress(sync: sync, source: source),
-      ?banner,
-      // Quiet unless several overnight signals are off together.
-      BodySignalsAlert(onOpen: () => push(context, const RecoveryScreen())),
-      ...body,
-      // v3: today's activities are in Your day so far; all of them are
-      // under Train → Workouts.
-    ];
+    final hero = AirTodayHero(
+      t: t,
+      noData: noData,
+      dim: dim,
+      health: source.isHealth,
+      syncText: syncText,
+      rings: rings,
+      onSync: paired ? () => ref.read(syncProvider.notifier).syncNow() : null,
+      onWhy: noData || t.firstDay ? null : () => showWhySheet(context, t),
+    );
+    return (
+      hero,
+      <Widget>[
+        if (sync.running) _SyncProgress(sync: sync, source: source),
+        ?banner,
+        // Quiet unless several overnight signals are off together.
+        BodySignalsAlert(onOpen: () => push(context, const RecoveryScreen())),
+        ...body,
+        // v3: today's activities are in Your day so far; all of them are
+        // under Train → Workouts.
+      ],
+    );
   }
 
   static String _dayWord(DateTime t) {

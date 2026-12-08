@@ -64,6 +64,7 @@ class FoodScreen extends ConsumerWidget {
     final kcal = m.kcal;
     return TempoPage(
       gap: 18,
+      heroCount: 2, // Tempo Air: today's protein on the sky
       children: [
         const DetailHeader(title: 'Food targets'),
         Column(

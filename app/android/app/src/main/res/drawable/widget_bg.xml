@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget card: a soft diagonal from the raised surface to the card. -->
+<!-- Tempo Air: the widget is a piece of the app's sky, top to bottom. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="@color/widget_surface_hi" android:endColor="@color/widget_surface" />
+    <gradient android:angle="270" android:type="linear" android:startColor="@color/widget_sky_top" android:centerColor="@color/widget_sky_mid" android:endColor="@color/widget_surface" />
     <corners android:radius="28dp" />
 </shape>

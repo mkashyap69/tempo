@@ -108,6 +108,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
     final f = r.focus, p = r.progress;
     return TempoPage(
       gap: 18,
+      heroCount: 2, // Tempo Air: the week's headline on the sky
       children: [
         DetailHeader(
           title: 'Week in review',

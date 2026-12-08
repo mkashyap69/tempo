@@ -14,6 +14,7 @@ import '../core/notifications.dart';
 import '../core/profile.dart';
 import '../core/source_check.dart';
 import '../core/today.dart' show sampleCall;
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
 import '../design/tokens.dart';
@@ -217,107 +218,123 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       resizeToAvoidBottomInset: true,
-      body: Column(
+      // Tempo Air: onboarding starts under the sky.
+      body: Stack(
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(10, top + 12, 10, 0),
-            child: SizedBox(
-              height: 44,
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 44,
-                    child: _i > 0 && !reading
-                        ? TempoIconButton(
-                            TempoIcons.back,
-                            label: 'Back',
-                            // Back from the profile skips the finished read.
-                            onTap: () =>
-                                _step == _Step.profile && _check == null
-                                ? _goTo(_Step.connect)
-                                : _go(-1),
-                          )
-                        : null,
-                  ),
-                  Expanded(
-                    child: _i == 0
-                        ? const SizedBox()
-                        : Row(
-                            children: [
-                              for (var k = 1; k < _Step.values.length; k++)
-                                Expanded(
-                                  child: AnimatedContainer(
-                                    duration: TempoMotion.base,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 3,
-                                    ),
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: k <= _i ? c.text1 : c.trackOff,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                  ),
-                  const SizedBox(width: 44),
-                ],
-              ),
-            ),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AirSky(height: 620),
           ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: TempoMotion.base,
-              child: SingleChildScrollView(
-                key: ValueKey(_step),
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight:
-                        MediaQuery.of(context).size.height - top - bottom - 220,
+          Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(10, top + 12, 10, 0),
+                child: SizedBox(
+                  height: 44,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        child: _i > 0 && !reading
+                            ? TempoIconButton(
+                                TempoIcons.back,
+                                label: 'Back',
+                                // Back from the profile skips the finished read.
+                                onTap: () =>
+                                    _step == _Step.profile && _check == null
+                                    ? _goTo(_Step.connect)
+                                    : _go(-1),
+                              )
+                            : null,
+                      ),
+                      Expanded(
+                        child: _i == 0
+                            ? const SizedBox()
+                            : Row(
+                                children: [
+                                  for (var k = 1; k < _Step.values.length; k++)
+                                    Expanded(
+                                      child: AnimatedContainer(
+                                        duration: TempoMotion.base,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 3,
+                                        ),
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: k <= _i ? c.text1 : c.trackOff,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                      ),
+                      const SizedBox(width: 44),
+                    ],
                   ),
-                  child: _body(context),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
-            child: Column(
-              children: [
-                TempoButton(
-                  cta,
-                  expand: true,
-                  onTap: !enabled
-                      ? null
-                      : () {
-                          switch (_step) {
-                            case _Step.connect:
-                              _connect();
-                            case _Step.profile:
-                              _readProfile();
-                              _go(1);
-                            case _Step.notify:
-                              _finish(notify: true);
-                            default:
-                              _go(1);
-                          }
-                        },
-                ),
-                if (secondary != null) ...[
-                  const SizedBox(height: 4),
-                  TempoButton(
-                    secondary,
-                    kind: ButtonKind.text,
-                    expand: true,
-                    onTap: () => _step == _Step.connect
-                        ? _goTo(_Step.profile)
-                        : _finish(notify: false),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: TempoMotion.base,
+                  child: SingleChildScrollView(
+                    key: ValueKey(_step),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight:
+                            MediaQuery.of(context).size.height -
+                            top -
+                            bottom -
+                            220,
+                      ),
+                      child: _body(context),
+                    ),
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
+                child: Column(
+                  children: [
+                    TempoButton(
+                      cta,
+                      expand: true,
+                      onTap: !enabled
+                          ? null
+                          : () {
+                              switch (_step) {
+                                case _Step.connect:
+                                  _connect();
+                                case _Step.profile:
+                                  _readProfile();
+                                  _go(1);
+                                case _Step.notify:
+                                  _finish(notify: true);
+                                default:
+                                  _go(1);
+                              }
+                            },
+                    ),
+                    if (secondary != null) ...[
+                      const SizedBox(height: 4),
+                      TempoButton(
+                        secondary,
+                        kind: ButtonKind.text,
+                        expand: true,
+                        onTap: () => _step == _Step.connect
+                            ? _goTo(_Step.profile)
+                            : _finish(notify: false),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

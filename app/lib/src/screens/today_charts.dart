@@ -7,6 +7,7 @@ import 'package:store/store.dart' as st;
 
 import '../core/format.dart';
 import '../core/today.dart';
+import '../design/air.dart';
 import '../design/components.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
@@ -27,9 +28,14 @@ class TodayRings extends StatelessWidget {
     required this.noData,
     this.dim = false,
     this.past = false,
+    this.air = false,
   });
   final TodayData t;
   final bool noData, dim;
+
+  /// Tempo Air: only the rings, in a glass circle on the sky; the numbers
+  /// go in glass pills under it.
+  final bool air;
 
   /// An earlier day (Today's ‹ arrow): no "to go", and the numbers don't
   /// open today's detail screens.
@@ -153,6 +159,70 @@ class TodayRings extends StatelessWidget {
         ),
       ],
     );
+
+    if (air) {
+      const size = 156.0;
+      final ink = dim ? context.c.text3 : context.c.text1;
+      return Semantics(
+        label: noData
+            ? 'No data yet'
+            : 'Recovery $big, strain ${n1(t.strain)}, sleep ${sp == null ? 'no data' : '${sp.round()} percent'}',
+        onLongPressHint: 'explain the rings',
+        onLongPress: () => showRingsExplainer(context, t, noData: noData),
+        child: GestureDetector(
+          onTap: noData || past
+              ? null
+              : () => push(context, const RecoveryScreen()),
+          onLongPress: () {
+            TempoHaptics.medium();
+            showRingsExplainer(context, t, noData: noData);
+          },
+          child: Glass(
+            shape: BoxShape.circle,
+            width: size,
+            height: size,
+            child: Center(
+              child: NestedRings(
+                size: size - 14,
+                stroke: 9,
+                gap: 3,
+                rings: rings,
+                center: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'RECOVERY',
+                      style: TempoType.overline.copyWith(
+                        fontSize: 7.5,
+                        height: 1.1,
+                        color: noData ? context.c.text3 : recColor,
+                      ),
+                    ),
+                    Text(
+                      calibrating ? '${t.nights}' : big,
+                      style: TempoType.scoreL.copyWith(
+                        fontSize: 24,
+                        height: 1.1,
+                        fontWeight: FontWeight.w300,
+                        color: ink,
+                      ),
+                    ),
+                    Text(
+                      calibrating ? 'of 14 · ${14 - t.nights} to go' : word,
+                      style: TempoType.caption.copyWith(
+                        fontSize: 10,
+                        height: 1.1,
+                        color: context.c.text3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, box) {

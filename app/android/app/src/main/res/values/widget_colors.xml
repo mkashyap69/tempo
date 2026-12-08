@@ -1,17 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_surface">#FFEDF2F0</color>
     <color name="widget_text1">#FF121316</color>
     <color name="widget_text2">#FF575B62</color>
     <color name="widget_text3">#FF6B6F76</color>
-    <color name="widget_track">#FFDEDBD5</color>
+    <color name="widget_track">#1F121316</color>
     <color name="widget_high">#FF0B958C</color>
     <color name="widget_mid">#FFA87A00</color>
     <color name="widget_low">#FFCC3150</color>
     <color name="widget_strain">#FFE8913F</color>
     <color name="widget_sleep">#FF5B57E6</color>
-    <color name="widget_button_text">#FFFFFF</color>
+    <color name="widget_button_text">#FFFFFFFF</color>
     <color name="widget_band">#40E8913F</color>
     <color name="widget_surface_hi">#FFF7F5F1</color>
-    <color name="widget_chip">#14000000</color>
+    <color name="widget_chip">#8CFFFFFF</color>
+    <!-- Tempo Air (0.21.0): the sky behind every widget, glass on it. -->
+    <color name="widget_sky_top">#FFBCD7EA</color>
+    <color name="widget_sky_mid">#FFD8E8EE</color>
+    <color name="widget_glass_stroke">#B3FFFFFF</color>
+    <color name="widget_button">#FF121316</color>
 </resources>

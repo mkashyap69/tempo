@@ -63,6 +63,8 @@ class RecoveryScreen extends ConsumerWidget {
 
     return TempoPage(
       gap: 22,
+      heroCount: 2, // Tempo Air: the number on the sky
+      skyTint: calib || r == null ? null : color,
       children: [
         DetailHeader(
           title: 'Recovery',

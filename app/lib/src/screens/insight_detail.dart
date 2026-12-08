@@ -45,6 +45,7 @@ class InsightDetailScreen extends ConsumerWidget {
         if (e.key == tag) e,
     ];
     return TempoPage(
+      heroCount: 2, // Tempo Air: the finding on the sky
       children: [
         DetailHeader(title: name),
         if (main == null || days == null)

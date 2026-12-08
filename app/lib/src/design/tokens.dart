@@ -60,6 +60,45 @@ class TempoColors extends ThemeExtension<TempoColors> {
     dark: true,
   );
 
+  /// Tempo Air: what sits on the sky. Surfaces are frosted white, text
+  /// is light, in both themes.
+  static const airTheme = TempoColors(
+    bg: Color(0x33000000),
+    surface1: Color(0x17FFFFFF),
+    surface2: Color(0x21FFFFFF),
+    surface3: Color(0x30FFFFFF),
+    line: Color(0x24FFFFFF),
+    lineStrong: Color(0x3DFFFFFF),
+    trackOff: Color(0x2EFFFFFF),
+    text1: Color(0xFFFFFFFF),
+    text2: Color(0xDBFFFFFF),
+    text3: Color(0xB0FFFFFF),
+    textInverse: Color(0xFF0A0B0D),
+    scrim: Color(0x9E000000),
+    shadowSheet: [],
+    shadowFloat: [],
+    dark: true,
+  );
+
+  /// Tempo Air on the light theme's pale sky.
+  static const airLightTheme = TempoColors(
+    bg: Color(0x66FFFFFF),
+    surface1: Color(0x8CFFFFFF),
+    surface2: Color(0x73FFFFFF),
+    surface3: Color(0xA6FFFFFF),
+    line: Color(0xB3FFFFFF),
+    lineStrong: Color(0x33121316),
+    trackOff: Color(0x1F121316),
+    text1: Color(0xFF121316),
+    text2: Color(0xFF3F434A),
+    text3: Color(0xFF555A61),
+    textInverse: Color(0xFFFFFFFF),
+    scrim: Color(0x61121316),
+    shadowSheet: [],
+    shadowFloat: [],
+    dark: false,
+  );
+
   static const lightTheme = TempoColors(
     bg: Color(0xFFF6F5F2),
     surface1: Color(0xFFFFFFFF),

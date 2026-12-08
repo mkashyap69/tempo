@@ -148,6 +148,7 @@ class _LongevityScreenState extends ConsumerState<LongevityScreen> {
     return TempoPage(
       gap: 18,
       bottom: widget.standalone ? 48 : 100,
+      heroCount: 2, // Tempo Air: the age on the sky
       children: [
         if (widget.standalone)
           DetailHeader(title: 'Longevity', trailing: info)

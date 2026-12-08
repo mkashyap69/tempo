@@ -20,10 +20,15 @@ class CallCard extends StatelessWidget {
     required this.noData,
     this.health = false,
     this.onWhy,
+    this.showWord = true,
   });
   final TodayData t;
   final bool noData, health;
   final VoidCallback? onWhy;
+
+  /// Tempo Air: the word is in Today's sky hero, so the card starts at the
+  /// sentence.
+  final bool showWord;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +72,16 @@ class CallCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Overline('Today’s call', color: tinted ? tone : null),
+                  child: Overline(
+                    showWord ? 'Today’s call' : 'Why this call',
+                    color: tinted ? tone : null,
+                  ),
                 ),
                 if (onWhy != null)
                   Text('Why? ›', style: TempoType.caption.c(c.text2)),
               ],
             ),
-            if (word != null) ...[
+            if (word != null && showWord) ...[
               const SizedBox(height: 10),
               Text(
                 sc.callWordLabel(word),

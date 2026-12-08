@@ -118,6 +118,8 @@ class CoachScreen extends ConsumerWidget {
     return TempoPage(
       gap: 14,
       bottom: standalone ? 48 : 100,
+      // Tempo Air: the title, the switcher and the week's days on the sky.
+      heroCount: t.pause != null || t.stale ? 4 : 3,
       children: [
         if (standalone)
           const DetailHeader(title: 'Train', trailing: GoalPill())

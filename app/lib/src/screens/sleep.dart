@@ -349,6 +349,8 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
     final strainYesterday = t.history.isEmpty ? 0.0 : t.history.first.strain;
     return TempoPage(
       gap: 22,
+      heroCount: 2, // Tempo Air: the score on the sky
+      skyTint: context.s.sleepChannel,
       children: [
         DetailHeader(
           title: 'Sleep',

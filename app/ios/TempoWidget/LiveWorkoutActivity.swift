@@ -96,12 +96,18 @@ private struct LockScreen: View {
     }
     .padding(16)
     .foregroundColor(.white)
+    // Tempo Air (0.21.0): the night sky, warmed by the session's strain.
     .background(
-      LinearGradient(
-        colors: [Color(hex: 0x1C1F24), Color(hex: 0x0A0B0D)], startPoint: .topLeading,
-        endPoint: .bottomTrailing)
+      ZStack {
+        LinearGradient(
+          colors: [Color(hex: 0x07121F), Color(hex: 0x0E2A36)], startPoint: .top,
+          endPoint: .bottom)
+        RadialGradient(
+          colors: [LA.strain.opacity(0.28), .clear], center: .bottomTrailing, startRadius: 0,
+          endRadius: 220)
+      }
     )
-    .activityBackgroundTint(Color(hex: 0x0A0B0D))
+    .activityBackgroundTint(Color(hex: 0x07121F))
     .activitySystemActionForegroundColor(.white)
     .widgetURL(LA.url)
   }

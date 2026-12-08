@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'air.dart';
 import 'icons.dart';
 import 'tokens.dart';
 import 'type.dart';
@@ -1191,14 +1192,23 @@ class DetailHeader extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 44),
     child: Row(
       children: [
-        Transform.translate(
-          offset: const Offset(-10, 0),
-          child: TempoIconButton(
+        if (AirScope.on(context))
+          // Tempo Air: a glass button on the sky.
+          GlassIconButton(
             leadingIcon,
             label: leadingIcon == TempoIcons.close ? 'Close' : 'Back',
+            size: 40,
             onTap: onBack ?? () => Navigator.maybePop(context),
+          )
+        else
+          Transform.translate(
+            offset: const Offset(-10, 0),
+            child: TempoIconButton(
+              leadingIcon,
+              label: leadingIcon == TempoIcons.close ? 'Close' : 'Back',
+              onTap: onBack ?? () => Navigator.maybePop(context),
+            ),
           ),
-        ),
         Expanded(
           child: Center(
             child:
@@ -1251,6 +1261,10 @@ class TempoPage extends StatelessWidget {
     this.onRefresh,
     this.overlay,
     this.backdrop,
+    this.hero,
+    this.skyTint,
+    this.heroCount,
+    this.air = true,
   });
   final List<Widget> children;
   final double gap, bottom;
@@ -1261,26 +1275,81 @@ class TempoPage extends StatelessWidget {
   /// Drawn behind the top of the page, under the content (Today's sky).
   final Widget? backdrop;
 
+  /// Tempo Air (0.21.0): the top of the screen on the sky. The children
+  /// then rise in a sheet over it.
+  final Widget? hero;
+
+  /// The sky's halo colour with a [hero] (default: recovery's high colour).
+  final Color? skyTint;
+
+  /// How many leading [children] rise onto the sky as the hero. Default:
+  /// the [DetailHeader], when a page starts with one.
+  final int? heroCount;
+
+  /// False keeps a page flat (no sky, no sheet).
+  final bool air;
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top + 12;
-    Widget list = ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        top,
-        20,
-        bottom + (footer == null ? MediaQuery.of(context).padding.bottom : 0),
-      ),
-      children: [
-        // A card with nothing to say today draws nothing, and its gap goes
-        // with it, so the spacing between visible cards stays even.
-        for (final (i, w) in children.indexed)
-          GapBefore(gap: i > 0 ? gap : 0, child: w),
-      ],
-    );
+    final pad =
+        bottom + (footer == null ? MediaQuery.of(context).padding.bottom : 0);
+    final lift = !air || this.hero != null
+        ? 0
+        : (heroCount ??
+                  (children.isNotEmpty && children.first is DetailHeader
+                      ? 1
+                      : 0))
+              .clamp(0, children.length);
+    final hero =
+        this.hero ??
+        (lift == 0
+            ? null
+            : Padding(
+                padding: EdgeInsets.fromLTRB(20, top - 4, 20, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, w) in children.take(lift).indexed)
+                      GapBefore(gap: i > 0 ? 18 : 0, child: w),
+                  ],
+                ),
+              ));
+    // A card with nothing to say today draws nothing, and its gap goes
+    // with it, so the spacing between visible cards stays even.
+    final items = [
+      for (final (i, w) in children.skip(lift).indexed)
+        GapBefore(gap: i > 0 ? gap : 0, child: w),
+    ];
+    final backdrop = hero == null ? this.backdrop : null;
+    Widget list = hero == null
+        ? ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: EdgeInsets.fromLTRB(20, top, 20, pad),
+            children: items,
+          )
+        // Lazy like the flat page: the hero, then the cards as a sliver
+        // list on the page colour under the frame's sheet cap.
+        : CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            slivers: [
+              SliverToBoxAdapter(
+                child: AirFrame(
+                  tint: skyTint,
+                  over: this.backdrop,
+                  child: hero,
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, pad),
+                sliver: SliverList.list(children: items),
+              ),
+            ],
+          );
     if (onRefresh != null) {
       list = RefreshIndicator(
         onRefresh: onRefresh!,
@@ -1290,12 +1359,12 @@ class TempoPage extends StatelessWidget {
         child: list,
       );
     }
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: context.c.bg,
       body: Stack(
         children: [
           if (backdrop != null)
-            Positioned(top: 0, left: 0, right: 0, child: backdrop!),
+            Positioned(top: 0, left: 0, right: 0, child: backdrop),
           Column(
             children: [
               Expanded(child: list),
@@ -1327,9 +1396,13 @@ class TempoPage extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.hardEdge,
                 children: [
-                  Positioned.fill(child: ColoredBox(color: context.c.bg)),
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: hero == null ? context.c.bg : skyTop(context),
+                    ),
+                  ),
                   if (backdrop != null)
-                    Positioned(top: 0, left: 0, right: 0, child: backdrop!),
+                    Positioned(top: 0, left: 0, right: 0, child: backdrop),
                 ],
               ),
             ),
@@ -1338,6 +1411,13 @@ class TempoPage extends StatelessWidget {
         ],
       ),
     );
+    // Light status bar icons over the sky, in both themes.
+    return hero == null || !context.c.dark
+        ? scaffold
+        : AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: scaffold,
+          );
   }
 }
 

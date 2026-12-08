@@ -5,9 +5,13 @@ import 'package:flutter/services.dart';
 import 'tokens.dart';
 import 'type.dart';
 
-ThemeData tempoTheme(Brightness b) {
+ThemeData tempoTheme(Brightness b, {bool air = false}) {
   final dark = b == Brightness.dark;
-  final c = dark ? TempoColors.darkTheme : TempoColors.lightTheme;
+  final c = air
+      ? (dark ? TempoColors.airTheme : TempoColors.airLightTheme)
+      : dark
+      ? TempoColors.darkTheme
+      : TempoColors.lightTheme;
   final s = dark ? TempoScales.darkTheme : TempoScales.lightTheme;
   final scheme = ColorScheme(
     brightness: b,

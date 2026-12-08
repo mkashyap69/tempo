@@ -511,6 +511,7 @@ extension on _TrendsState {
     return TempoPage(
       gap: 14,
       bottom: 100,
+      heroCount: 2,
       children: [
         SizedBox(
           height: 44,
@@ -519,11 +520,12 @@ extension on _TrendsState {
             child: Text('Health', style: TempoType.pageTitle.c(c.text1)),
           ),
         ),
+        // Tempo Air: Tempo Age on the sky, then the body check.
+        const TempoAgeSummary(),
         const BodyCheckCard(),
         // 0.15.0: your 90-day focus, or a card to pick one.
         const FocusCard(offer: true),
         const MomentCard(),
-        const TempoAgeSummary(),
         // v3 (canvas "Health"): sleep, fitness, weight and blood.
         const HealthTiles(),
         const SleepPlanRow(),

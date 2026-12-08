@@ -13,8 +13,9 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * Home-screen widgets (design 12). Small = Recovery; medium = Recovery,
- * Strain and Sleep. Values come from Flutter via home_widget
+ * Home-screen widgets (design 12, Tempo Air in 0.21.0: a piece of the sky
+ * with today's call word). Small = the call and Recovery; medium = the call
+ * beside Recovery, Strain and Sleep. Values come from Flutter via home_widget
  * (lib/src/core/home_widgets.dart). Older than 2 h: dim and say when.
  */
 abstract class TempoWidget(
@@ -39,6 +40,20 @@ abstract class TempoWidget(
             }
             val note = context.resources.getIdentifier("header_note", "id", context.packageName)
             if (note != 0) views.setTextViewText(note, headerNote(updated))
+            // Tempo Air (0.21.0): the call word, large on the sky, and its
+            // reason in a glass chip where the layout has one.
+            val word = context.resources.getIdentifier("call_word", "id", context.packageName)
+            if (word != 0) {
+                val w = widgetData.getString("call_word", null) ?: ""
+                views.setTextViewText(word, if (stale) "Open Tempo" else w)
+                views.setViewVisibility(word, if (!stale && w.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
+            }
+            val line = context.resources.getIdentifier("call_line", "id", context.packageName)
+            if (line != 0) {
+                val l = widgetData.getString("call_line", null) ?: ""
+                views.setTextViewText(line, if (stale) "to update today" else l)
+                views.setViewVisibility(line, if (!stale && l.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
+            }
             extra(context, views, widgetData, stale)
             appWidgetManager.updateAppWidget(id, views)
         }

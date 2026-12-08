@@ -10,6 +10,7 @@ import 'coach_extras.dart' show stepsToday;
 import 'sleep_coach.dart' show loadSleepPlan;
 import 'coach_service.dart';
 import 'everyday.dart' show loadBodySignals;
+import 'format.dart' show clock12, hmShort, recoveryWord;
 import 'journal.dart' show journalCheckedIn, loadJournalConfig;
 import 'longevity_service.dart';
 import 'notifications.dart';
@@ -379,8 +380,17 @@ class CoachNotifier {
     String? briefTitle;
     final r = t.recovery;
     if (!t.calibrating && r != null && !t.stale) {
-      final lead = callFor(t).lead.trim().replaceAll(RegExp(r'[.:,—–-]+$'), '');
-      briefTitle = '$lead · recovery ${r.round()}%';
+      // Tempo Air (0.21.0): the call word leads, as on Today's sky.
+      final word = callWordFor(t);
+      if (word != null) {
+        briefTitle =
+            '${sc.callWordLabel(word)} today — ${recoveryWord(r).toLowerCase()} at ${r.round()}%';
+      } else {
+        final lead = callFor(t).lead
+            .trim()
+            .replaceAll(RegExp(r'[.:,—–-]+$'), '');
+        briefTitle = '$lead · recovery ${r.round()}%';
+      }
     }
     final win = await safe(() => _win(t, now, log));
     final weekGoal = await safe(() => _weekGoal(day));
@@ -617,8 +627,16 @@ class CoachNotifier {
     if (r == null) return null;
     final call = callFor(t);
     final why = sc.reasonShort(call.reason);
-    final rest = t.restDay ? ' · rest day' : '';
-    return 'Recovery ${r.round()}%$rest${why.isEmpty ? '' : ' · $why'} · in by ${fmtHm(t.bedtimeMinute)}';
+    // Tempo Air: the night, the reason, today's session and when, then
+    // bedtime, so the lock screen reads as the day's plan.
+    final p = t.plan;
+    final session = t.restDay || p == null || p.isRest
+        ? 'rest day'
+        : '${p.title}${t.plannedMinute == null ? '' : ' at ${clock12(t.plannedMinute!)}'}';
+    final slept = t.slept == null
+        ? 'Recovery ${r.round()}%'
+        : 'Slept ${hmShort(t.slept!)}';
+    return '$slept${why.isEmpty ? '' : ' · $why'} · $session · in by ${clock12(t.bedtimeMinute)}';
   }
 
   /// Cancels what was pending and schedules [specs]. What fired since the
