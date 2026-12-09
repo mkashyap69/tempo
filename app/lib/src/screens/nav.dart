@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
@@ -118,7 +120,25 @@ Future<void> openLive(
     sport = pick.$2;
   }
   if (!context.mounted) return;
-  ref.read(liveSessionProvider.notifier).start(plan: plan, sport: sport);
+  // start() reads the database (and may ask for location) before the
+  // session exists; the screen closes itself on no session, which left only
+  // the minimised bar. Open it full screen once the session is there: on a
+  // band it is "connecting", so the screen doesn't wait for the band.
+  final ready = Completer<void>();
+  final sub = ref.listenManual(liveSessionProvider, (_, s) {
+    if (s != null && !ready.isCompleted) ready.complete();
+  });
+  unawaited(
+    ref
+        .read(liveSessionProvider.notifier)
+        .start(plan: plan, sport: sport)
+        .whenComplete(() {
+          if (!ready.isCompleted) ready.complete();
+        }),
+  );
+  await ready.future;
+  sub.close();
+  if (!context.mounted || ref.read(liveSessionProvider) == null) return;
   await present(context, const LiveWorkoutScreen());
 }
 

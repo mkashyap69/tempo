@@ -14,6 +14,7 @@ import 'package:tempo/src/screens/data_health.dart';
 import 'package:tempo/src/screens/day_timeline.dart';
 import 'package:tempo/src/screens/live_workout.dart';
 import 'package:tempo/src/screens/longevity.dart';
+import 'package:tempo/src/screens/nav.dart' show openLive;
 import 'package:tempo/src/screens/night_detail.dart';
 import 'package:tempo/src/screens/recovery.dart';
 import 'package:tempo/src/screens/settings.dart';
@@ -23,6 +24,7 @@ import 'package:tempo/src/screens/today.dart';
 import 'package:tempo/src/screens/trends.dart';
 import 'package:tempo/src/screens/workouts.dart';
 import 'package:tempo/src/state/live_session.dart';
+import 'package:tempo/src/state/providers.dart';
 
 import 'support/harness.dart';
 import 'support/health_fake.dart';
@@ -97,6 +99,58 @@ void main() {
     });
   }
 
+  testWidgets('starting a workout opens it full screen, not minimised', (
+    t,
+  ) async {
+    final db = (await t.runAsync(() => healthDb(nights: 3)))!;
+    t.view.physicalSize = const Size(390, 1200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      harness(
+        db,
+        overrides: [liveSessionProvider.overrideWith(_SlowStart.new)],
+        Consumer(
+          builder: (context, ref, _) {
+            // As the app shell does: the source is loaded before a start.
+            ref.watch(pairedProvider);
+            ref.watch(dataSourceProvider);
+            return Center(
+              child: TextButton(
+                onPressed: () =>
+                    openLive(context, ref, sport: sc.Sport.strength),
+                child: const Text('Start'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await settle(t);
+    await t.tap(find.text('Start'));
+    // On a phone start()'s reads (a background database, the location
+    // prompt) take several frames: draw them while there is no session.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 10; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await settle(t, frames: 20);
+    expect(find.byType(LiveWorkoutScreen), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      t.element(find.byType(LiveWorkoutScreen)),
+    );
+    expect(container.read(liveSessionProvider)?.phase, LivePhase.live);
+    expect(t.takeException(), isNull);
+    await t.runAsync(() => container.read(liveSessionProvider.notifier).end());
+    await settle(t, frames: 3);
+    await teardown(t, db);
+  });
+
   testWidgets('a live workout is a timer on Health', (t) async {
     final db = (await t.runAsync(() => healthDb(nights: 3)))!;
     t.view.physicalSize = const Size(390, 1200);
@@ -164,4 +218,14 @@ void main() {
     expect(await t.runAsync(() => db.setting(Keys.onboarded)), '1');
     await teardown(t, db);
   });
+}
+
+/// A session whose start takes a few frames before it exists, as on a
+/// phone, where the database runs in a background isolate.
+class _SlowStart extends LiveSession {
+  @override
+  Future<void> start({sc.Session? plan, sc.Sport? sport}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    return super.start(plan: plan, sport: sport);
+  }
 }

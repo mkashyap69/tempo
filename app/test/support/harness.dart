@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 import 'package:tempo/src/core/notifications.dart';
@@ -30,10 +31,18 @@ Widget harness(
   Brightness b = Brightness.dark,
   SyncStatus sync = const SyncStatus(),
   BluetoothAdapterState adapter = BluetoothAdapterState.on,
+  List<Override> overrides = const [],
 }) {
   notificationSink = FakeNotificationSink();
   appNow = clockAt(testHour);
-  return _scope(db, child, b: b, sync: sync, adapter: adapter);
+  return _scope(
+    db,
+    child,
+    b: b,
+    sync: sync,
+    adapter: adapter,
+    overrides: overrides,
+  );
 }
 
 Widget _scope(
@@ -42,11 +51,13 @@ Widget _scope(
   required Brightness b,
   required SyncStatus sync,
   required BluetoothAdapterState adapter,
+  List<Override> overrides = const [],
 }) => ProviderScope(
   overrides: [
     dbProvider.overrideWithValue(db),
     syncProvider.overrideWith(() => IdleSync(sync)),
     adapterProvider.overrideWith((ref) => Stream.value(adapter)),
+    ...overrides,
   ],
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
