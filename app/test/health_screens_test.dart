@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +16,7 @@ import 'package:tempo/src/screens/data_health.dart';
 import 'package:tempo/src/screens/day_timeline.dart';
 import 'package:tempo/src/screens/live_workout.dart';
 import 'package:tempo/src/screens/longevity.dart';
-import 'package:tempo/src/screens/nav.dart' show openLive;
+import 'package:tempo/src/screens/nav.dart' show openLive, showStartSheet;
 import 'package:tempo/src/screens/night_detail.dart';
 import 'package:tempo/src/screens/recovery.dart';
 import 'package:tempo/src/screens/settings.dart';
@@ -98,6 +100,47 @@ void main() {
       await teardown(t, db);
     });
   }
+
+  testWidgets('the + sheet opens at once while a sync holds the database', (
+    t,
+  ) async {
+    final db = (await t.runAsync(() => healthDb(nights: 3)))!;
+    t.view.physicalSize = const Size(390, 1200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      harness(
+        db,
+        Consumer(
+          builder: (context, ref, _) {
+            ref.watch(todayProvider);
+            return Center(
+              child: TextButton(
+                onPressed: () => showStartSheet(context, ref),
+                child: const Text('Plus'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await settle(t);
+    // A sync writing in one long transaction: other queries wait on it.
+    final release = Completer<void>();
+    final busy = db.transaction(() => release.future);
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await t.tap(find.text('Plus'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Log strength'), findsOneWidget);
+    release.complete();
+    await t.runAsync(() => busy);
+    await settle(t, frames: 3);
+    expect(t.takeException(), isNull);
+    await teardown(t, db);
+  });
 
   testWidgets('starting a workout opens it full screen, not minimised', (
     t,

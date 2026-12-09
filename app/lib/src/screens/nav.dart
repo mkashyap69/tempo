@@ -254,11 +254,26 @@ Future<(sc.Session?, sc.Sport?)?> pickWorkout(
   );
 }
 
+/// The start sheet's quick-start sports, kept between opens.
+final _quickSports = ValueNotifier<List<sc.Sport>>(const []);
+
 /// The centre button: start a workout (today's suggestion or an open
 /// session), log a lift, check in, or say "not today".
 Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
-  final quick = await quickStartSports(ref);
-  if (!context.mounted) return;
+  // Open at once, even mid-sync: the database is busy then and Today is
+  // being recomputed, so nothing here waits on either. The quick-start
+  // row shows what it knew last (or the sports you like) and updates
+  // when the query comes back.
+  if (_quickSports.value.isEmpty) {
+    final likes = ref.read(todayProvider).value?.profile.likes;
+    _quickSports.value = [
+      for (final s in sportOrder)
+        if (s != sc.Sport.strength && (likes?.contains(s) ?? false)) s,
+    ].take(3).toList();
+  }
+  unawaited(
+    quickStartSports(ref).then((v) => _quickSports.value = v, onError: (_) {}),
+  );
   final pick = await showTempoSheet<String>(
     context,
     builder: (ctx) {
@@ -370,50 +385,58 @@ Future<void> showStartSheet(BuildContext context, WidgetRef ref) async {
               ),
             ),
           ),
-          if (quick.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            // D3: one tap starts an open session of what you do most.
-            Row(
+          ValueListenableBuilder<List<sc.Sport>>(
+            valueListenable: _quickSports,
+            builder: (ctx, quick, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (i, sp) in quick.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Pressable(
-                      label: sportLabel(sp),
-                      onTap: () => Navigator.pop(ctx, 'quick:${sp.name}'),
-                      child: Container(
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: c.surface3,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TempoIcon(
-                              sportIcon(sp.name),
-                              size: 16,
-                              color: c.text1,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                sportLabel(sp),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TempoType.label.c(c.text1),
+                if (quick.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  // D3: one tap starts an open session of what you do most.
+                  Row(
+                    children: [
+                      for (final (i, sp) in quick.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: Pressable(
+                            label: sportLabel(sp),
+                            onTap: () => Navigator.pop(ctx, 'quick:${sp.name}'),
+                            child: Container(
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: c.surface3,
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TempoIcon(
+                                    sportIcon(sp.name),
+                                    size: 16,
+                                    color: c.text1,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      sportLabel(sp),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TempoType.label.c(c.text1),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
+                      ],
+                    ],
                   ),
                 ],
               ],
             ),
-          ],
+          ),
           const SizedBox(height: 18),
           const Overline('Log'),
           const SizedBox(height: 8),
