@@ -315,6 +315,19 @@ final liveSessionProvider = NotifierProvider<LiveSession, LiveState?>(
   LiveSession.new,
 );
 
+/// The title of a session that is being started (its reads, the location
+/// prompt), null otherwise. The live screen shows "Starting" meanwhile
+/// instead of closing for want of a session.
+final liveStartingProvider = NotifierProvider<LiveStarting, String?>(
+  LiveStarting.new,
+);
+
+class LiveStarting extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? title) => state = title;
+}
+
 /// One workout at a time. Holds the band (and its lock) until the session
 /// ends, so minimising the screen keeps it running.
 class LiveSession extends Notifier<LiveState?> {
@@ -346,6 +359,18 @@ class LiveSession extends Notifier<LiveState?> {
         state!.phase != LivePhase.failed) {
       return;
     }
+    final starting = ref.read(liveStartingProvider.notifier);
+    starting.set(
+      plan?.title ?? '${sportName(plan?.sport ?? sport)} · open session',
+    );
+    try {
+      await _start(plan: plan, sport: sport);
+    } finally {
+      starting.set(null);
+    }
+  }
+
+  Future<void> _start({sc.Session? plan, sc.Sport? sport}) async {
     final db = ref.read(dbProvider);
     final profile = await loadAppProfile(db) ?? const Profile();
     final today = await db.scoreFor(dayOf(DateTime.now()));

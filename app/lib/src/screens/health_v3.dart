@@ -19,7 +19,7 @@ import 'shared.dart' show loadColor;
 import 'sleep.dart';
 import 'trends.dart' show TrendsScreen;
 
-final _weightProvider = FutureProvider<sc.WeightTrend?>((ref) {
+final weightTrendProvider = FutureProvider<sc.WeightTrend?>((ref) {
   ref.watch(dbTickProvider);
   return loadWeightTrend(ref.watch(dbProvider));
 });
@@ -42,7 +42,7 @@ class HealthTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c, s = context.s;
     final t = ref.watch(todayProvider).value;
-    final w = ref.watch(_weightProvider).value;
+    final w = ref.watch(weightTrendProvider).value;
     final labs = ref.watch(labsProvider).value?.$1 ?? const [];
     final nights = [
       for (final d in t?.last7 ?? const <st.DailyScore>[]) d.sleptHours,

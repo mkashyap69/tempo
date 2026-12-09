@@ -71,6 +71,70 @@ String landedLine(LiveState s) {
       : 'About ${hard.round()} of $planned planned minutes landed in Z$z.';
 }
 
+/// The first moment of a workout, before its session exists (the
+/// database, the location prompt): full screen, so it's clear it started.
+class _Starting extends StatelessWidget {
+  const _Starting({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final top = MediaQuery.of(context).padding.top;
+    return Scaffold(
+      key: const ValueKey('live-starting'),
+      backgroundColor: c.bg,
+      body: Stack(
+        children: [
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AirSky(height: 520),
+          ),
+          Positioned(
+            left: 16,
+            top: top + 12,
+            child: GlassIconButton(
+              TempoIcons.down,
+              label: 'Minimise',
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      strokeCap: StrokeCap.round,
+                      color: c.text1,
+                      backgroundColor: c.trackOff,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Starting', style: TempoType.titleL.c(c.text1)),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TempoType.body.c(c.text2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Reads at arm's length: 132 px HR, 72 px controls.
 class LiveWorkoutScreen extends ConsumerWidget {
   const LiveWorkoutScreen({super.key});
@@ -78,7 +142,9 @@ class LiveWorkoutScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(liveSessionProvider);
+    final starting = ref.watch(liveStartingProvider);
     final c = context.c;
+    if (s == null && starting != null) return _Starting(title: starting);
     if (s == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) Navigator.of(context).maybePop();

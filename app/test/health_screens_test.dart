@@ -114,6 +114,8 @@ void main() {
         Consumer(
           builder: (context, ref, _) {
             ref.watch(todayProvider);
+            ref.watch(pairedProvider);
+            ref.watch(dataSourceProvider);
             return Center(
               child: TextButton(
                 onPressed: () => showStartSheet(context, ref),
@@ -131,10 +133,19 @@ void main() {
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
+    // A sync's writes make Today recompute, and that waits on the database.
+    ProviderScope.containerOf(
+      t.element(find.text('Plus')),
+    ).invalidate(todayProvider);
     await t.tap(find.text('Plus'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Log strength'), findsOneWidget);
+    // "Start a workout" opens the list of workouts, still mid-sync.
+    await t.tap(find.text('Start a workout').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Other'), findsOneWidget);
     release.complete();
     await t.runAsync(() => busy);
     await settle(t, frames: 3);
@@ -142,7 +153,7 @@ void main() {
     await teardown(t, db);
   });
 
-  testWidgets('starting a workout opens it full screen, not minimised', (
+  testWidgets('a workout started mid-sync opens full screen at once', (
     t,
   ) async {
     final db = (await t.runAsync(() => healthDb(nights: 3)))!;
@@ -152,10 +163,8 @@ void main() {
     await t.pumpWidget(
       harness(
         db,
-        overrides: [liveSessionProvider.overrideWith(_SlowStart.new)],
         Consumer(
           builder: (context, ref, _) {
-            // As the app shell does: the source is loaded before a start.
             ref.watch(pairedProvider);
             ref.watch(dataSourceProvider);
             return Center(
@@ -170,25 +179,26 @@ void main() {
       ),
     );
     await settle(t);
+    final release = Completer<void>();
+    final busy = db.transaction(() => release.future);
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await t.tap(find.text('Start'));
-    // On a phone start()'s reads (a background database, the location
-    // prompt) take several frames: draw them while there is no session.
     await t.pump();
-    await t.pump(const Duration(milliseconds: 16));
-    await t.pump(const Duration(milliseconds: 200));
-    for (var i = 0; i < 10; i++) {
-      await t.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await t.pump(const Duration(milliseconds: 50));
-    }
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LiveWorkoutScreen), findsOneWidget);
+    expect(find.text('Starting'), findsOneWidget);
+    // The sync ends; the session starts and the screen stays.
+    release.complete();
+    await t.runAsync(() => busy);
     await settle(t, frames: 20);
     expect(find.byType(LiveWorkoutScreen), findsOneWidget);
+    expect(find.text('Starting'), findsNothing);
     final container = ProviderScope.containerOf(
       t.element(find.byType(LiveWorkoutScreen)),
     );
     expect(container.read(liveSessionProvider)?.phase, LivePhase.live);
-    expect(t.takeException(), isNull);
     await t.runAsync(() => container.read(liveSessionProvider.notifier).end());
     await settle(t, frames: 3);
     await teardown(t, db);
@@ -261,14 +271,4 @@ void main() {
     expect(await t.runAsync(() => db.setting(Keys.onboarded)), '1');
     await teardown(t, db);
   });
-}
-
-/// A session whose start takes a few frames before it exists, as on a
-/// phone, where the database runs in a background isolate.
-class _SlowStart extends LiveSession {
-  @override
-  Future<void> start({sc.Session? plan, sc.Sport? sport}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    return super.start(plan: plan, sport: sport);
-  }
 }

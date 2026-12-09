@@ -7,6 +7,7 @@ import 'package:store/store.dart' as st;
 
 import '../core/checkups.dart' show dueCount;
 import '../core/format.dart';
+import '../core/longevity_service.dart' show decodeContributors;
 import '../core/today.dart' show TodayData, appNow;
 import '../design/air.dart';
 import '../design/components.dart';
@@ -23,14 +24,17 @@ import 'cardio_load.dart' show CardioLoadScreen;
 import 'checkups.dart' show CheckupsScreen, checkupsProvider;
 import 'day_timeline.dart' show DayTimelineScreen;
 import 'focus.dart' show FocusCard;
-import 'health_v3.dart' show NormalBandChart, scores30Provider;
+import 'health_v3.dart'
+    show NormalBandChart, scores30Provider, weightTrendProvider;
+import 'coach.dart' show CardioLoadCard;
+import 'today_charts.dart' show ZoneDonutCard, LoadGaugeCard;
 import 'highlight.dart' show DiscoveriesSection;
 import 'labs.dart' show LabsScreen;
 import 'longevity.dart';
 import 'nav.dart';
 import 'night_detail.dart' show NightDetailScreen;
 import 'recovery.dart' show RecoveryScreen;
-import 'shared.dart' show contributors, loadColor;
+import 'shared.dart' show contributors;
 import 'sleep.dart' show SleepScreen;
 import 'sleep_type.dart' show SleepPlanRow;
 import 'strain.dart' show StrainScreen;
@@ -266,6 +270,18 @@ List<AreaNow> areasNow(
       .where((c) => c.lever == sc.Lever.fitness)
       .firstOrNull;
   final fy = years(HealthArea.fitness);
+  // VO₂ max as Tempo Age saw it each day (it isn't a daily score).
+  final vHist = d == null ? const <(DateTime, double)>[] : vo2History(d);
+  final v14 = vHist.length > 14 ? vHist.sublist(vHist.length - 14) : vHist;
+  final monthAgo = vo2 == null
+      ? null
+      : vHist
+            .where(
+              (x) => !x.$1.isAfter(
+                vHist.last.$1.subtract(const Duration(days: 28)),
+              ),
+            )
+            .lastOrNull;
   final fitness = AreaNow(
     area: HealthArea.fitness,
     word: vo2 == null
@@ -276,7 +292,11 @@ List<AreaNow> areasNow(
         ? 'Room to grow'
         : 'Average',
     value: vo2 == null ? '—' : 'VO₂ ${vo2.value.toStringAsFixed(1)}',
-    sub: vo2 == null ? 'A run with your watch sets it' : 'for your age',
+    sub: vo2 == null
+        ? 'A run with your watch sets it'
+        : monthAgo != null && (vo2.value - monthAgo.$2).abs() >= .1
+        ? '${_signed(vo2.value - monthAgo.$2, '', dp: 1)} this month'
+        : 'for your age',
     tone: vo2 == null
         ? 0
         : vo2.years <= -.5
@@ -284,10 +304,118 @@ List<AreaNow> areasNow(
         : vo2.years >= .5
         ? -1
         : 0,
-    series: const [],
+    series: [for (final x in v14) x.$2],
     years: fy,
   );
   return [sleep, heart, activity, fitness];
+}
+
+/// VO₂ max per day from Tempo Age's saved snapshots, oldest first.
+List<(DateTime, double)> vo2History(LongevityData d) {
+  final out = <(DateTime, double)>[];
+  final rows = d.history.length > 60
+      ? d.history.sublist(d.history.length - 60)
+      : d.history;
+  for (final r in rows) {
+    if (r.calibrating) continue;
+    final v = decodeContributors(r.contributors)
+        .where((c) => c.lever == sc.Lever.fitness)
+        .firstOrNull;
+    if (v != null) out.add((DateTime.parse(r.date), v.value));
+  }
+  return out;
+}
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// The week as a story across the areas, from the last 7 days against
+/// the 23 before: short nights, the recovery dip they led to, what the
+/// day's load did and where recovery is now. Null when the week holds no
+/// story (no dip of 10 points and no short night): then today's chain.
+List<(HealthArea, String, String)>? weekStory(
+  List<st.DailyScore> days, {
+  required DateTime today,
+}) {
+  if (days.length < 10) return null;
+  final week = days.sublist(days.length - 7);
+  final before = days.sublist(0, days.length - 7);
+  final normal = _mean([for (final x in before) x.sleptHours]);
+  final recs = [
+    for (final x in week)
+      if (x.recovery != null) x,
+  ];
+  if (normal == null || recs.length < 3) return null;
+  String dayWord(String key) {
+    final d = DateTime.parse(key);
+    final t = DateTime(today.year, today.month, today.day);
+    if (d == t) return 'today';
+    if (d == t.subtract(const Duration(days: 1))) return 'yesterday';
+    return _weekdays[d.weekday - 1];
+  }
+
+  final short = [
+    for (final x in week)
+      if (x.sleptHours != null &&
+          x.sleptHours! > 0 &&
+          x.sleptHours! < normal - .5)
+        x,
+  ];
+  final mean = recs.fold<double>(0, (a, x) => a + x.recovery!) / recs.length;
+  final dip = recs.reduce((a, b) => a.recovery! <= b.recovery! ? a : b);
+  if (short.isEmpty && mean - dip.recovery! < 10) return null;
+  final steps = <(HealthArea, String, String)>[];
+  String cap(String x) => '${x[0].toUpperCase()}${x.substring(1)}';
+  if (short.isNotEmpty) {
+    final names = [for (final x in short) dayWord(x.date)];
+    steps.add((
+      HealthArea.sleep,
+      short.length == 1 ? 'A short night' : '${short.length} short nights',
+      '${cap(names.join(', '))} · under ${hmShort(normal - .5)}',
+    ));
+  } else {
+    steps.add((
+      HealthArea.sleep,
+      'Sleep held steady',
+      'Every night near your ${hmShort(normal)}',
+    ));
+  }
+  final dipShort = short.any((x) => x.date == dip.date);
+  steps.add((
+    HealthArea.heart,
+    'Recovery dipped to ${dip.recovery!.round()}%',
+    '${cap(dayWord(dip.date))} · ${dipShort ? 'after a ${hmShort(dip.sleptHours!)} night' : 'your lowest this week'}',
+  ));
+  final avg = week.fold<double>(0, (a, x) => a + x.strain) / week.length;
+  final ds = dip.strain;
+  steps.add((
+    HealthArea.activity,
+    ds < avg - 1
+        ? '${cap(dayWord(dip.date))} went easier'
+        : ds > avg + 1
+        ? '${cap(dayWord(dip.date))} still went hard'
+        : 'Load held on ${dayWord(dip.date)}',
+    'Strain ${ds.toStringAsFixed(1)} against your ${avg.toStringAsFixed(1)} this week',
+  ));
+  final last = recs.last;
+  if (last.date != dip.date) {
+    final back = last.recovery! >= dip.recovery! + 10;
+    steps.add((
+      HealthArea.heart,
+      back
+          ? 'Back to ${last.recovery!.round()}% ${dayWord(last.date)}'
+          : 'At ${last.recovery!.round()}% ${dayWord(last.date)}',
+      back ? 'Recovered from the dip' : 'Still finding its way back',
+    ));
+  }
+  return steps;
 }
 
 /// One sentence for the four areas: what's strong, what to watch.
@@ -393,9 +521,18 @@ class HealthHome extends ConsumerWidget {
           Text(healthSentence(areas), style: TempoType.bodyS.c(c.text2)),
         const MomentCard(),
         if (t != null && t.hasNight && t.recovery != null)
-          Section(
-            title: 'How it connects',
-            child: ConnectChain(t: t),
+          Builder(
+            builder: (context) {
+              final week = weekStory(data!.$1, today: appNow());
+              return Section(
+                title: 'How it connects',
+                trailing: Text(
+                  week == null ? 'today' : 'this week',
+                  style: TempoType.caption.c(c.text3),
+                ),
+                child: ConnectChain(t: t, week: week),
+              );
+            },
           ),
         if (data != null)
           Section(
@@ -925,12 +1062,27 @@ class _SparkPainter extends CustomPainter {
 
 /// Today as a chain: last night → recovery → today's target.
 class ConnectChain extends StatelessWidget {
-  const ConnectChain({super.key, required this.t});
+  const ConnectChain({super.key, required this.t, this.week});
   final TodayData t;
+
+  /// The week's story, when it has one; else today's chain.
+  final List<(HealthArea, String, String)>? week;
+
+  static Widget Function() pageFor(HealthArea a) => switch (a) {
+    HealthArea.sleep => SleepScreen.new,
+    HealthArea.heart => RecoveryScreen.new,
+    HealthArea.activity => StrainScreen.new,
+    HealthArea.fitness => CardioLoadScreen.new,
+  };
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    if (week case final w?) {
+      return _chain(context, c, [
+        for (final (a, title, sub) in w) (a, title, sub, pageFor(a)),
+      ]);
+    }
     final cs = contributors(context, t);
     final sleep = cs.where((x) => x.key == 'sleep').firstOrNull;
     final top = [
@@ -968,6 +1120,14 @@ class ConnectChain extends StatelessWidget {
         () => const StrainScreen(),
       ),
     ];
+    return _chain(context, c, steps);
+  }
+
+  Widget _chain(
+    BuildContext context,
+    TempoColors c,
+    List<(HealthArea, String, String, Widget Function())> steps,
+  ) {
     return TempoCard(
       key: const ValueKey('health-connect'),
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 4),
@@ -1153,8 +1313,14 @@ class _AlsoInHealth extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final dueN = dueCount(ref.watch(checkupsProvider).value ?? const []);
+    final w = ref.watch(weightTrendProvider).value;
     final items = <(String, Widget Function())>[
       ('All your numbers', AllNumbersScreen.new),
+      if (w != null)
+        (
+          'Weight ${w.weekMean.toStringAsFixed(1)} kg',
+          () => const HealthAreaScreen(area: HealthArea.fitness),
+        ),
       (dueN == 0 ? 'Check-ups' : 'Check-ups · $dueN due', CheckupsScreen.new),
       ('Long trends', TrendsScreen.new),
       ('Calendar', CalendarScreen.new),
@@ -1207,7 +1373,6 @@ class HealthAreaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
     final data = ref.watch(_healthDataProvider);
     final t = data?.$2;
     final d = data?.$3;
@@ -1215,6 +1380,9 @@ class HealthAreaScreen extends ConsumerWidget {
         ? null
         : areasNow(data.$1, t, d).firstWhere((x) => x.area == area);
     final color = areaColor(context, area);
+    final weight = area == HealthArea.fitness
+        ? ref.watch(weightTrendProvider).value
+        : null;
     final levers = [
       for (final x in d?.contributors ?? const <sc.Contributor>[])
         if (_inArea(area, x.lever)) x,
@@ -1296,9 +1464,24 @@ class HealthAreaScreen extends ConsumerWidget {
               GlassStat(hmShort(t.debt), 'Debt'),
             ],
             if (area == HealthArea.heart && t?.score?.rhr != null)
-              GlassStat('${t!.score!.rhr!.round()}', 'Resting HR'),
-            if (area == HealthArea.activity && t != null)
+              GlassStat('${t!.score!.rhr!.round()}', 'Resting HR', sub: 'bpm'),
+            if (area == HealthArea.heart && t?.recovery != null)
+              GlassStat(
+                '${t!.recovery!.round()}%',
+                'Recovery',
+                onTap: () => push(context, const RecoveryScreen()),
+              ),
+            if (area == HealthArea.activity && t != null) ...[
               GlassStat(t.strain.toStringAsFixed(1), 'Today'),
+              if (t.load.status != sc.LoadStatus.learning)
+                GlassStat(loadWord(t.load.status), 'Load'),
+            ],
+            if (area == HealthArea.fitness && weight != null)
+              GlassStat(
+                weight.weekMean.toStringAsFixed(1),
+                'Weight',
+                sub: 'kg',
+              ),
           ],
         ),
         if (a != null && a.series.where((x) => x != null).length >= 2)
@@ -1325,8 +1508,59 @@ class HealthAreaScreen extends ConsumerWidget {
               ],
             ),
           ),
-        if (area == HealthArea.heart) const BodyCheckCard(),
+        if (area == HealthArea.heart) ...[
+          if (data != null &&
+              data.$1.any((x) => x.hrv != null) &&
+              data.$1.where((x) => x.rhr != null).length >= 2)
+            Section(
+              title: 'Resting heart rate',
+              child: TempoCard(
+                child: NormalBandChart(
+                  values: [
+                    for (final x
+                        in data.$1.length > 14
+                            ? data.$1.sublist(data.$1.length - 14)
+                            : data.$1)
+                      x.rhr,
+                  ],
+                  height: 100,
+                ),
+              ),
+            ),
+          const BodyCheckCard(),
+        ],
         if (area == HealthArea.sleep) const SleepPlanRow(),
+        if (area == HealthArea.activity && t != null && t.everSlept)
+          Section(
+            title: 'This week',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: ZoneDonutCard(t: t)),
+                const SizedBox(width: 10),
+                Expanded(child: LoadGaugeCard(t: t)),
+              ],
+            ),
+          ),
+        if (area == HealthArea.fitness) ...[
+          const CardioLoadCard(),
+          if (weight != null)
+            Section(
+              title: 'Body',
+              child: CardList(
+                children: [
+                  ListRow(
+                    'Weight',
+                    sub: weight.change4w == null
+                        ? '7-day average'
+                        : '${weight.change4w! >= 0 ? '+' : '−'}${weight.change4w!.abs().toStringAsFixed(1)} kg in 4 weeks · ${weight.word.toLowerCase()}',
+                    value: '${weight.weekMean.toStringAsFixed(1)} kg',
+                    onTap: () => push(context, const TrendsScreen()),
+                  ),
+                ],
+              ),
+            ),
+        ],
         if (levers.isNotEmpty)
           Section(
             title: 'In your Tempo Age',
@@ -1361,17 +1595,6 @@ class HealthAreaScreen extends ConsumerWidget {
             ],
           ),
         ),
-        if (area == HealthArea.activity && t != null)
-          Text(
-            t.load.status == sc.LoadStatus.learning
-                ? 'Tempo is learning your usual load.'
-                : 'Training load: ${loadWord(t.load.status).toLowerCase()}.',
-            style: TempoType.caption.c(
-              t.load.status == sc.LoadStatus.learning
-                  ? c.text3
-                  : loadColor(context, t.load.status),
-            ),
-          ),
       ],
     );
   }
@@ -1386,6 +1609,9 @@ class AllNumbersScreen extends StatelessWidget {
   Widget build(BuildContext context) => const TempoPage(
     gap: 14,
     bottom: 48,
-    children: [DetailHeader(title: 'All your numbers'), TodayTiles()],
+    children: [
+      DetailHeader(title: 'All your numbers'),
+      TodayTiles(),
+    ],
   );
 }

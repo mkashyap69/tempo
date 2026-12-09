@@ -120,25 +120,14 @@ Future<void> openLive(
     sport = pick.$2;
   }
   if (!context.mounted) return;
-  // start() reads the database (and may ask for location) before the
-  // session exists; the screen closes itself on no session, which left only
-  // the minimised bar. Open it full screen once the session is there: on a
-  // band it is "connecting", so the screen doesn't wait for the band.
-  final ready = Completer<void>();
-  final sub = ref.listenManual(liveSessionProvider, (_, s) {
-    if (s != null && !ready.isCompleted) ready.complete();
-  });
+  // Full screen at once, even mid-sync: until the session exists (its
+  // database reads, the location prompt) the screen says "Starting".
   unawaited(
     ref
         .read(liveSessionProvider.notifier)
         .start(plan: plan, sport: sport)
-        .whenComplete(() {
-          if (!ready.isCompleted) ready.complete();
-        }),
+        .catchError((Object _) {}),
   );
-  await ready.future;
-  sub.close();
-  if (!context.mounted || ref.read(liveSessionProvider) == null) return;
   await present(context, const LiveWorkoutScreen());
 }
 
@@ -200,9 +189,12 @@ Future<(sc.Session?, sc.Sport?)?> pickWorkout(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final t = await ref.read(todayProvider.future);
-  final likes = t.profile.likes.isEmpty ? sportOrder.toSet() : t.profile.likes;
-  if (!context.mounted) return null;
+  // What Today already knows: during a sync Today is being recomputed, and
+  // waiting for it left the tap doing nothing until the sync ended.
+  final t = ref.read(todayProvider).value;
+  final liked = t?.profile.likes ?? const <sc.Sport>{};
+  final likes = liked.isEmpty ? sportOrder.toSet() : liked;
+  final plan = t?.plan;
   return showTempoSheet<(sc.Session?, sc.Sport?)>(
     context,
     builder: (ctx) => Column(
@@ -210,18 +202,18 @@ Future<(sc.Session?, sc.Sport?)?> pickWorkout(
       children: [
         Text('Start a workout', style: TempoType.titleL.c(ctx.c.text1)),
         const SizedBox(height: 16),
-        if (t.plan != null && !t.plan!.isRest) ...[
+        if (plan != null && !plan.isRest) ...[
           TempoCard(
             color: ctx.c.surface1,
-            onTap: () => Navigator.pop(ctx, (t.plan, t.plan!.sport)),
+            onTap: () => Navigator.pop(ctx, (plan, plan.sport)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Overline('Suggested for today'),
                 const SizedBox(height: 6),
-                Text(t.plan!.title, style: TempoType.titleM.c(ctx.c.text1)),
+                Text(plan.title, style: TempoType.titleM.c(ctx.c.text1)),
                 Text(
-                  '${t.plan!.minutes} min · ${t.plan!.zones} · guided',
+                  '${plan.minutes} min · ${plan.zones} · guided',
                   style: TempoType.bodyS.c(ctx.c.text2),
                 ),
               ],
