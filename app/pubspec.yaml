@@ -1,7 +1,7 @@
 name: tempo
 description: Personal recovery/strain app for the Mi Band 6, Apple Health or Health Connect.
 publish_to: none
-version: 0.23.3+39
+version: 0.23.4+40
 resolution: workspace
 
 environment:

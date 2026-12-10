@@ -650,7 +650,6 @@ abstract final class TodayBody {
     return (
       hero,
       <Widget>[
-        if (sync.running) _SyncProgress(sync: sync, source: source),
         ?banner,
         // Quiet unless several overnight signals are off together.
         BodySignalsAlert(onOpen: () => push(context, const RecoveryScreen())),
@@ -670,60 +669,6 @@ abstract final class TodayBody {
         : d == 1
         ? 'yesterday'
         : dayShort(t);
-  }
-}
-
-class _SyncProgress extends StatelessWidget {
-  const _SyncProgress({required this.sync, required this.source});
-  final SyncStatus sync;
-  final DataSource source;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // A full faint ring under the moving arc, so the spinner
-              // reads as a circle and not a broken one.
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: c.trackOff,
-                  color: c.text1,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                // A Health read reports percent done, not minutes.
-                source.isHealth
-                    ? 'Reading ${source.label}${sync.total == 0 ? '…' : ' · ${(sync.fraction * 100).round()}%'}'
-                    : sync.connecting || sync.total == 0
-                    ? 'Connecting to band…'
-                    : 'Reading band · ${sync.read} of ${sync.total} min',
-                style: TempoType.bodyS.c(c.text2).tnum,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              minHeight: 3,
-              value: sync.total == 0 ? null : sync.fraction,
-              backgroundColor: c.trackOff,
-              color: c.text1,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

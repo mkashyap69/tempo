@@ -935,7 +935,7 @@ void main() {
       await teardown(t, db);
     });
 
-    testWidgets('syncing: progress line', (t) async {
+    testWidgets('syncing: only the header pill says so', (t) async {
       final db = (await t.runAsync(() => seededDb(days: 3)))!;
       await render(
         t,
@@ -943,7 +943,9 @@ void main() {
         const TodayScreen(),
         sync: const SyncStatus(running: true, read: 312, total: 504),
       );
-      expect(find.text('Reading band · 312 of 504 min'), findsOneWidget);
+      expect(find.text('Syncing…'), findsOneWidget);
+      expect(find.textContaining('Reading band'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       await teardown(t, db);
     });
 
