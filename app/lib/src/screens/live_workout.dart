@@ -1886,13 +1886,30 @@ class _PauseButton extends StatelessWidget {
 
 /// A white 44 px circle for buttons floating over the route.
 /// Walks and runs: the route fills the top, a sheet with the numbers sits
-/// over it (drag it down to see more of the route), controls stay pinned.
-class _OnFoot extends StatelessWidget {
+/// over it (drag it down to see more of the route, which grows with the
+/// sheet frame by frame), controls stay pinned.
+class _OnFoot extends StatefulWidget {
   const _OnFoot({required this.s});
   final LiveState s;
 
   @override
+  State<_OnFoot> createState() => _OnFootState();
+}
+
+class _OnFootState extends State<_OnFoot> {
+  /// The sheet's live size, with the resting size it was dragged from, so a
+  /// change of layout (a guided session ending) starts from the new rest.
+  final _extent = ValueNotifier<(double, double)?>(null);
+
+  @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final s = widget.s;
     final c = context.c, sc0 = context.s;
     final top = MediaQuery.of(context).padding.top;
     final paused = s.phase == LivePhase.paused;
@@ -1921,143 +1938,169 @@ class _OnFoot extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
-              final mapBottom = box.maxHeight * (1 - sheet);
-              return Stack(
-                children: [
-                  // Tempo Air: the session runs on the sky, warmed by the
-                  // zone; what sits on it uses the sky's ink.
-                  Positioned.fill(
-                    child: AirSky(
-                      height: null,
-                      fade: false,
-                      tint: s.zone == 0 ? sc0.strain[2] : sc0.zoneColor(s.zone),
-                    ),
-                  ),
-                  Theme(
-                    data: airTheme(dark: c.dark),
-                    child: Positioned(
-                      left: 28,
-                      right: 28,
-                      top: top + 68,
-                      height: math.max(40, mapBottom - top - 68 - 20),
-                      child: drawn
-                          ? CustomPaint(
-                              painter: RoutePainter(
-                                route: s.route,
-                                line: sc0.strain[2],
-                                start: air.text3,
-                                grid: air.line,
-                                width: 5,
-                                casing: air.surface2,
-                                frame: false,
-                              ),
-                            )
-                          : Center(
-                              child: Text(
-                                mapNote!,
-                                textAlign: TextAlign.center,
-                                style: TempoType.bodyS.c(air.text2),
-                              ),
-                            ),
-                    ),
-                  ),
-                  Theme(
-                    data: airTheme(dark: c.dark),
-                    child: Positioned(
-                      left: 16,
-                      bottom: box.maxHeight * sheet + 12,
-                      child: GpsChip(s: s),
-                    ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    top: top + 12,
-                    child: Row(
-                      children: [
-                        GlassIconButton(
-                          TempoIcons.down,
-                          label: 'Minimise',
-                          onTap: () => Navigator.of(context).maybePop(),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: Glass(
-                              radius: TempoRadii.pill,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              child: Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TempoType.label.c(air.text1).tnum,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Theme(
-                          data: airTheme(dark: c.dark),
-                          child: Glass(
-                            shape: BoxShape.circle,
-                            child: _BandStatus(s: s),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  DraggableScrollableSheet(
-                    initialChildSize: sheet,
-                    minChildSize: .45,
-                    maxChildSize: .92,
-                    snap: true,
-                    snapSizes: [sheet],
-                    builder: (context, ctl) => Container(
-                      decoration: BoxDecoration(
-                        color: c.bg,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(TempoRadii.xl),
-                        ),
-                        boxShadow: c.shadowFloat,
+              // Where the sheet is right now: the route, the GPS chip and
+              // the paused card follow it while it's dragged or snaps back.
+              Widget follow(Widget Function(double ext) child) =>
+                  ValueListenableBuilder<(double, double)?>(
+                    valueListenable: _extent,
+                    builder: (context, v, _) =>
+                        child(v != null && v.$1 == sheet ? v.$2 : sheet),
+                  );
+              return NotificationListener<DraggableScrollableNotification>(
+                onNotification: (n) {
+                  _extent.value = (sheet, n.extent);
+                  return false;
+                },
+                child: Stack(
+                  children: [
+                    // Tempo Air: the session runs on the sky, warmed by the
+                    // zone; what sits on it uses the sky's ink.
+                    Positioned.fill(
+                      child: AirSky(
+                        height: null,
+                        fade: false,
+                        tint: s.zone == 0
+                            ? sc0.strain[2]
+                            : sc0.zoneColor(s.zone),
                       ),
-                      child: AnimatedOpacity(
-                        duration: TempoMotion.base,
-                        opacity: paused ? .35 : 1,
-                        child: ListView(
-                          controller: ctl,
-                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                          children: [
-                            Center(
-                              child: Container(
-                                width: 40,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: c.lineStrong,
-                                  borderRadius: BorderRadius.circular(3),
+                    ),
+                    follow((ext) {
+                      final h = box.maxHeight * (1 - ext) - top - 68 - 20;
+                      return Theme(
+                        data: airTheme(dark: c.dark),
+                        child: Positioned(
+                          left: 28,
+                          right: 28,
+                          top: top + 68,
+                          height: math.max(40, h),
+                          // Fades out as the sheet covers it, not squashed.
+                          child: Opacity(
+                            opacity: ((h - 40) / 80).clamp(0.0, 1.0),
+                            child: drawn
+                                ? CustomPaint(
+                                    painter: RoutePainter(
+                                      route: s.route,
+                                      line: sc0.strain[2],
+                                      start: air.text3,
+                                      grid: air.line,
+                                      width: 5,
+                                      casing: air.surface2,
+                                      frame: false,
+                                    ),
+                                  )
+                                : Center(
+                                    child: Text(
+                                      mapNote!,
+                                      textAlign: TextAlign.center,
+                                      style: TempoType.bodyS.c(air.text2),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      );
+                    }),
+                    follow(
+                      (ext) => Theme(
+                        data: airTheme(dark: c.dark),
+                        child: Positioned(
+                          left: 16,
+                          bottom: box.maxHeight * ext + 12,
+                          child: GpsChip(s: s),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      top: top + 12,
+                      child: Row(
+                        children: [
+                          GlassIconButton(
+                            TempoIcons.down,
+                            label: 'Minimise',
+                            onTap: () => Navigator.of(context).maybePop(),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Glass(
+                                radius: TempoRadii.pill,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TempoType.label.c(air.text1).tnum,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            if (guided)
-                              ..._guided(context, s, run: run, unit: unit)
-                            else if (run)
-                              ..._openRun(context, s, unit: unit)
-                            else
-                              ..._openWalk(context, s, unit: unit),
-                          ],
+                          ),
+                          Theme(
+                            data: airTheme(dark: c.dark),
+                            child: Glass(
+                              shape: BoxShape.circle,
+                              child: _BandStatus(s: s),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    DraggableScrollableSheet(
+                      initialChildSize: sheet,
+                      minChildSize: .45,
+                      maxChildSize: .92,
+                      snap: true,
+                      snapSizes: [sheet],
+                      builder: (context, ctl) => Container(
+                        decoration: BoxDecoration(
+                          color: c.bg,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(TempoRadii.xl),
+                          ),
+                          boxShadow: c.shadowFloat,
+                        ),
+                        child: AnimatedOpacity(
+                          duration: TempoMotion.base,
+                          opacity: paused ? .35 : 1,
+                          child: ListView(
+                            controller: ctl,
+                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 40,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: c.lineStrong,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              if (guided)
+                                ..._guided(context, s, run: run, unit: unit)
+                              else if (run)
+                                ..._openRun(context, s, unit: unit)
+                              else
+                                ..._openWalk(context, s, unit: unit),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (paused)
-                    Positioned(
-                      left: 20,
-                      right: 20,
-                      top: mapBottom + 40,
-                      child: _PausedCard(s: s),
-                    ),
-                ],
+                    if (paused)
+                      follow(
+                        (ext) => Positioned(
+                          left: 20,
+                          right: 20,
+                          top: box.maxHeight * (1 - ext) + 40,
+                          child: _PausedCard(s: s),
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -2669,7 +2712,7 @@ class _RepCard extends StatelessWidget {
         : s.zone < g.zone
         ? 'Push a little'
         : 'Ease off';
-    final speed = _OnFoot._speed(s);
+    final speed = _OnFootState._speed(s);
     return TempoCard(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(

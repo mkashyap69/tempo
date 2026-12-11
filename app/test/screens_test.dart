@@ -1109,6 +1109,49 @@ void main() {
       });
     }
 
+    testWidgets('dragging the sheet down grows the route with it', (t) async {
+      final db = (await t.runAsync(() => seededDb(days: 3)))!;
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = state(LivePhase.live, guided: false).copyWith(
+        distanceM: 3420,
+        gps: GpsState.on,
+        route: [for (var i = 0; i < 60; i++) (x: i * 20.0, y: (i % 10) * 15.0)],
+      );
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dbProvider.overrideWithValue(db),
+            liveSessionProvider.overrideWith(() => _FixedLive(s)),
+          ],
+          child: MaterialApp(
+            theme: tempoTheme(Brightness.dark),
+            home: const LiveWorkoutScreen(),
+          ),
+        ),
+      );
+      await settle(t, frames: 10);
+      final map = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is RoutePainter,
+      );
+      final before = t.getSize(map).height;
+      final chipBefore = t.getTopLeft(find.byType(GpsChip)).dy;
+      // Mid-drag: the route has already grown, not jumped at the end.
+      final g = await t.startGesture(t.getCenter(find.text('Distance')));
+      await g.moveBy(const Offset(0, 60));
+      await t.pump();
+      await g.moveBy(const Offset(0, 60));
+      await t.pump();
+      final mid = t.getSize(map).height;
+      expect(mid, greaterThan(before + 80));
+      expect(t.getTopLeft(find.byType(GpsChip)).dy, greaterThan(chipBefore));
+      await g.up();
+      await settle(t, frames: 30);
+      expect(t.takeException(), isNull);
+      await teardown(t, db);
+    });
+
     testWidgets('End needs a hold; a tap only shows the hint', (t) async {
       final db = (await t.runAsync(() => seededDb(days: 3)))!;
       t.view.physicalSize = const Size(390, 1000);
